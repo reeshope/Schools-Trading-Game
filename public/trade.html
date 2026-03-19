@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Terminal - Ysgol David Hughes</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    body { padding: 0; overflow-x: hidden; }
+
+    .page-header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky; top: 0; z-index: 200;
+      flex-wrap: wrap;
+    }
+
+    .team-name-display {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      min-width: 90px;
+    }
+    .stat-pill-label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .stat-pill-value { font-size: 0.92rem; font-weight: 700; }
+
+    .header-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+    /* Status overlay */
+    #gameOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(7,13,26,0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    #gameOverlay h2 { font-size: 2rem; }
+    #gameOverlay p { color: var(--text-secondary); max-width: 400px; }
+
+    /* Main layout */
+    .trade-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* Stocks grid */
+    .stocks-grid-2x4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stock-card-trade {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .stock-card-trade:hover {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+      box-shadow: var(--glow-blue);
+    }
+    .stock-card-trade.selected {
+      border-color: var(--accent-blue);
+      background: rgba(59,130,246,0.1);
+      box-shadow: var(--glow-blue);
+    }
+    .stock-card-trade .sym { font-size: 1rem; font-weight: 800; }
+    .stock-card-trade .nm  { font-size: 0.68rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stock-card-trade .pr  { font-size: 1.1rem; font-weight: 700; margin: 6px 0 2px; transition: color 0.3s; }
+    .stock-card-trade .ch  { font-size: 0.75rem; font-weight: 600; }
+    .stock-card-trade .sp  { margin-top: 6px; }
+
+    /* Order form */
+    .order-panel { display: flex; flex-direction: column; gap: 14px; }
+
+    .action-toggle {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transition: all 0.15s;
+      background: none;
+      color: var(--text-muted);
+    }
+    .action-btn.active-buy  { background: var(--positive); color: #fff; box-shadow: 0 0 12px rgba(16,185,129,0.4); }
+    .action-btn.active-sell { background: var(--negative); color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.4); }
+
+    .qty-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+    .qty-btn {
+      width: 38px; height: 38px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .qty-btn:first-child { border-radius: 6px 0 0 6px; border-right: none; }
+    .qty-btn:last-child  { border-radius: 0 6px 6px 0; border-left:  none; }
+    .qty-btn:hover { background: var(--bg-card-hover); }
+    #qtyInput {
+      border-radius: 0 !important;
+      text-align: center;
+      font-size: 1.1rem !important;
+      font-weight: 700 !important;
+      border-left: none; border-right: none;
+    }
+
+    .cost-breakdown {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+    .cost-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      color: var(--text-secondary);
+    }
+    .cost-row.total { color: var(--text-primary); font-weight: 700; font-size: 0.9rem; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+    .cost-row.owns { color: var(--accent-cyan); font-size: 0.78rem; }
+
+    #executeBtn {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: all 0.2s;
+    }
+    #executeBtn.buy-btn {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(16,185,129,0.3);
+    }
+    #executeBtn.buy-btn:hover { box-shadow: 0 0 32px rgba(16,185,129,0.5); transform: translateY(-1px); }
+    #executeBtn.sell-btn {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(239,68,68,0.3);
+    }
+    #executeBtn.sell-btn:hover { box-shadow: 0 0 32px rgba(239,68,68,0.5); transform: translateY(-1px); }
+    #executeBtn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+    #tradeMessage {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      display: none;
+    }
+    #tradeMessage.success { background: var(--positive-bg); color: var(--positive); border: 1px solid rgba(16,185,129,0.4); }
+    #tradeMessage.error   { background: var(--negative-bg); color: var(--negative); border: 1px solid rgba(239,68,68,0.4); }
+
+    /* Right panel */
+    .right-panel { display: flex; flex-direction: column; gap: 14px; }
+
+    /* Portfolio */
+    .portfolio-empty { text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.82rem; }
+
+    .holding-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      transition: background 0.15s;
+      border-bottom: 1px solid rgba(30,48,84,0.4);
+    }
+    .holding-row:hover { background: rgba(59,130,246,0.04); }
+    .holding-row:last-child { border-bottom: none; }
+
+    .holding-sym  { font-weight: 800; font-size: 0.88rem; min-width: 60px; }
+    .holding-info { flex: 1; font-size: 0.75rem; color: var(--text-secondary); }
+    .holding-val  { font-weight: 700; font-size: 0.85rem; text-align: right; }
+    .holding-pnl  { font-size: 0.72rem; text-align: right; }
+    .holding-sell { padding: 3px 8px; font-size: 0.68rem; flex-shrink: 0; }
+
+    /* Transaction history */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      background: var(--bg-secondary);
+      animation: slideInRight 0.25s ease;
+    }
+    .tx-time   { color: var(--text-muted); font-size: 0.68rem; min-width: 52px; }
+    .tx-badge  { padding: 1px 6px; border-radius: 3px; font-size: 0.65rem; font-weight: 800; flex-shrink: 0; }
+    .tx-badge.b { background: rgba(16,185,129,0.15); color: var(--positive); }
+    .tx-badge.s { background: rgba(239,68,68,0.15); color: var(--negative); }
+    .tx-sym    { font-weight: 700; color: var(--text-primary); }
+    .tx-qty    { color: var(--text-secondary); }
+    .tx-val    { margin-left: auto; font-weight: 600; color: var(--text-primary); }
+
+    /* Portfolio summary */
+    .portfolio-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 12px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .summary-item-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .summary-item-value { font-size: 0.9rem; font-weight: 700; margin-top: 1px; }
+
+    /* News panel at bottom */
+    .news-section {
+      padding: 0 20px 16px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .news-feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Breaking news flash */
+    #newsFlash {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      display: none;
+    }
+
+    /* Paused overlay */
+    #pauseOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(7,13,26,0.75);
+      z-index: 400;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .pause-badge {
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--accent-gold);
+      animation: pulseGlow 1.5s ease infinite;
+      letter-spacing: 0.1em;
+    }
+
+    @media (max-width: 1024px) {
+      .trade-layout { grid-template-columns: 1fr; }
+      .stocks-grid-2x4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .stocks-grid-2x4 { grid-template-columns: repeat(2, 1fr); }
+      .trade-layout { padding: 10px; }
+    }
+
+    @media (max-width: 480px) {
+      .page-header { padding: 8px 12px; gap: 8px; }
+      .stat-pill { min-width: 70px; padding: 3px 8px; }
+      .stat-pill-value { font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Breaking news flash -->
+  <div id="newsFlash"></div>
+
+  <!-- Paused overlay -->
+  <div id="pauseOverlay" style="display:none; position:fixed; inset:0; background:rgba(7,13,26,0.8); z-index:400; align-items:center; justify-content:center; flex-direction:column; gap:16px; backdrop-filter:blur(6px);">
+    <div class="pause-badge">⏸ PAUSED</div>
+    <p style="color:var(--text-secondary); font-size:1rem;">Trading is temporarily suspended. Please wait.</p>
+  </div>
+
+  <!-- Game ended/lobby overlay -->
+  <div id="gameOverlay" style="display:none;">
+    <div id="overlayEmoji" style="font-size:3.5rem;"></div>
+    <h2 id="overlayTitle"></h2>
+    <p id="overlayMsg"></p>
+    <div id="overlayExtra"></div>
+  </div>
+
+  <!-- Header -->
+  <div class="page-header">
+    <span style="font-size:1.3rem;">📊</span>
+    <span class="team-name-display" id="teamNameDisplay">--</span>
+
+    <div class="header-right">
+      <div class="stat-pill">
+        <span class="stat-pill-label">Cash</span>
+        <span class="stat-pill-value" id="headerCash" style="color:var(--positive);">£0.00</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-label">Portfolio</span>
+        <span class="stat-pill-value" id="headerPortfolio">£0.00</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-label">P&L</span>
+        <span class="stat-pill-value" id="headerPnl">£0.00</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <div class="connection-dot" id="connDot"></div>
+        <span style="font-size:0.72rem; color:var(--text-muted);" id="connLabel">--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticker tape -->
+  <div class="ticker-wrapper">
+    <div class="ticker-label">📈 LIVE</div>
+    <div class="ticker-content" id="tickerContent">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- Main layout -->
+  <div class="trade-layout">
+
+    <!-- LEFT: Market + Order form -->
+    <div style="display:flex; flex-direction:column; gap:14px;">
+
+      <!-- Stock cards -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Market Prices</h3>
+          <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+        </div>
+        <div class="card-body" style="padding:12px;">
+          <div class="stocks-grid-2x4" id="stocksGrid">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Order form -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Place Order</h3>
+          <span id="selectedStockBadge" style="color:var(--accent-cyan); font-size:0.82rem; font-weight:700;">Select a stock above</span>
+        </div>
+        <div class="card-body">
+          <div class="order-panel">
+
+            <!-- Buy/Sell toggle -->
+            <div class="action-toggle">
+              <button class="action-btn active-buy" id="buyBtn" onclick="setAction('BUY')">▲ Buy</button>
+              <button class="action-btn" id="sellBtn" onclick="setAction('SELL')">▼ Sell</button>
+            </div>
+
+            <!-- Stock selector -->
+            <div class="form-group" style="margin:0;">
+              <label>Stock</label>
+              <select id="stockSelect" onchange="onStockSelectChange()">
+                <option value="">-- Select a stock --</option>
+              </select>
+            </div>
+
+            <!-- Quantity -->
+            <div class="form-group" style="margin:0;">
+              <label>Quantity (shares)</label>
+              <div class="qty-input-wrapper">
+                <button class="qty-btn" onclick="adjustQty(-10)">−10</button>
+                <button class="qty-btn" onclick="adjustQty(-1)">−</button>
+                <input type="number" id="qtyInput" min="1" max="500" value="10" oninput="updateCostBreakdown()">
+                <button class="qty-btn" onclick="adjustQty(1)">+</button>
+                <button class="qty-btn" onclick="adjustQty(10)">+10</button>
+              </div>
+            </div>
+
+            <!-- Cost breakdown -->
+            <div class="cost-breakdown">
+              <div class="cost-row owns" id="sharesOwned" style="display:none;">
+                <span>You own:</span>
+                <span id="ownedCount">0 shares</span>
+              </div>
+              <div class="cost-row">
+                <span>Share price:</span>
+                <span id="costPrice">£0.00</span>
+              </div>
+              <div class="cost-row">
+                <span>Trade value:</span>
+                <span id="costValue">£0.00</span>
+              </div>
+              <div class="cost-row">
+                <span>Fee (1%):</span>
+                <span id="costFee">£0.00</span>
+              </div>
+              <div class="cost-row total">
+                <span id="costTotalLabel">Total cost:</span>
+                <span id="costTotal">£0.00</span>
+              </div>
+            </div>
+
+            <!-- Execute button -->
+            <button id="executeBtn" class="buy-btn" onclick="executeTrade()" disabled>
+              Select a stock to trade
+            </button>
+
+            <div id="tradeMessage"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- News feed -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📰 Breaking News</h3>
+          <span style="color:var(--text-muted); font-size:0.75rem;" id="newsCount">No events yet</span>
+        </div>
+        <div class="card-body">
+          <div class="news-feed-list" id="newsFeed">
+            <div class="empty-state">
+              <div class="empty-icon">📰</div>
+              No news events yet. Keep an eye here — market-moving headlines will appear!
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Portfolio + Transactions -->
+    <div class="right-panel">
+
+      <!-- Portfolio summary -->
+      <div class="card">
+        <div class="card-header">
+          <h3>💼 My Portfolio</h3>
+        </div>
+        <div class="card-body" style="padding:12px;">
+          <div class="portfolio-summary">
+            <div>
+              <div class="summary-item-label">Cash Available</div>
+              <div class="summary-item-value" id="cashDisplay" style="color:var(--positive);">£10,000.00</div>
+            </div>
+            <div>
+              <div class="summary-item-label">Holdings Value</div>
+              <div class="summary-item-value" id="holdingsValue">£0.00</div>
+            </div>
+            <div>
+              <div class="summary-item-label">Total Value</div>
+              <div class="summary-item-value" id="totalValue">£10,000.00</div>
+            </div>
+            <div>
+              <div class="summary-item-label">P&L</div>
+              <div class="summary-item-value" id="pnlDisplay">£0.00 (0.00%)</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div id="holdingsList">
+              <div class="portfolio-empty">No holdings yet. Buy some shares to get started!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transaction history -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📋 Transaction History</h3>
+          <span style="color:var(--text-muted);font-size:0.75rem;" id="txCount">0 trades</span>
+        </div>
+        <div class="card-body" style="padding:10px;">
+          <div class="tx-list" id="txList">
+            <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.8rem;">No trades yet</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // ============================================================
+    // STATE
+    // ============================================================
+
+    const socket = io();
+    let teamId   = localStorage.getItem('teamId');
+    let teamName = localStorage.getItem('teamName') || 'Team';
+    let cash = 0;
+    let holdings = {};
+    let avgBuyPrices = {};
+    let stocks = [];
+    let gameStatus = 'lobby';
+    let selectedSymbol = null;
+    let currentAction = 'BUY';
+    let transactions = [];
+    let startingCapital = 10000;
+    let newsEvents = [];
+
+    // Redirect if no team
+    if (!teamId) {
+      window.location.href = '/index.html';
+    }
+
+    // ============================================================
+    // SOCKET HANDLERS
+    // ============================================================
+
+    socket.on('connect', () => {
+      console.log('[Socket] Connected:', socket.id);
+      setConnStatus('connected', 'Connected');
+      if (teamId) {
+        socket.emit('team:getState', { teamId });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      console.log('[Socket] Disconnected');
+      setConnStatus('disconnected', 'Offline');
+    });
+
+    socket.on('connect_error', () => {
+      setConnStatus('disconnected', 'Error');
+    });
+
+    socket.on('game:state', (state) => {
+      console.log('[Socket] game:state', state.status);
+      gameStatus = state.status;
+      stocks = state.stocks || [];
+      startingCapital = state.settings ? state.settings.startingCapital : 10000;
+      updateStockCards(stocks);
+      updateTicker(stocks);
+      updateStockSelect(stocks);
+      updateCostBreakdown();
+      handleGameStatus(state.status);
+    });
+
+    socket.on('team:joined', (data) => {
+      console.log('[Socket] team:joined', data.name);
+      teamId   = data.teamId;
+      teamName = data.name;
+      localStorage.setItem('teamId', teamId);
+      localStorage.setItem('teamName', teamName);
+      cash = data.cash || 0;
+      holdings = data.holdings || {};
+      updateHeaderInfo();
+      updatePortfolio();
+    });
+
+    socket.on('team:state', (state) => {
+      console.log('[Socket] team:state received');
+      teamName = state.name;
+      cash = state.cash;
+      holdings = state.holdings || {};
+      avgBuyPrices = {};
+      if (state.holdingsDetail) {
+        Object.entries(state.holdingsDetail).forEach(([sym, d]) => {
+          avgBuyPrices[sym] = d.avgBuyPrice;
+        });
+      }
+      if (state.trades) {
+        transactions = state.trades;
+        renderTransactions();
+      }
+      updateHeaderInfo();
+      updatePortfolio();
+      document.getElementById('teamNameDisplay').textContent = teamName;
+    });
+
+    socket.on('price:update', (update) => {
+      if (update.stocks) {
+        update.stocks.forEach(us => {
+          const local = stocks.find(s => s.symbol === us.symbol);
+          if (local) {
+            const oldPrice = local.price;
+            local.price = us.price;
+            local.priceHistory = us.priceHistory;
+            animatePriceChange(us.symbol, us.price >= oldPrice);
+          }
+        });
+        updateStockCards(stocks);
+        updateTicker(stocks);
+        updatePortfolio();
+        updateCostBreakdown();
+      }
+    });
+
+    socket.on('trade:success', (result) => {
+      console.log('[Trade] Success:', result.trade);
+      showTradeMessage(`✓ ${result.trade.action} ${result.trade.quantity} × ${result.trade.symbol} @ £${result.trade.price.toFixed(2)}`, 'success');
+      cash = result.teamState.cash;
+      holdings = result.teamState.holdings || {};
+      if (result.teamState.holdingsDetail) {
+        Object.entries(result.teamState.holdingsDetail).forEach(([sym, d]) => {
+          avgBuyPrices[sym] = d.avgBuyPrice;
+        });
+      }
+      addTransaction(result.trade);
+      updateHeaderInfo();
+      updatePortfolio();
+      updateCostBreakdown();
+    });
+
+    socket.on('trade:error', (data) => {
+      console.log('[Trade] Error:', data.error);
+      showTradeMessage('✗ ' + data.error, 'error');
+      document.getElementById('executeBtn').disabled = false;
+    });
+
+    socket.on('news:event', (event) => {
+      console.log('[News] Event:', event.headline);
+      showNewsFlash(event);
+      addNewsToFeed(event);
+      newsEvents.unshift(event);
+    });
+
+    socket.on('game:started', (state) => {
+      gameStatus = 'active';
+      handleGameStatus('active');
+      if (state && state.settings) {
+        startingCapital = state.settings.startingCapital;
+        cash = startingCapital;
+        holdings = {};
+        avgBuyPrices = {};
+        transactions = [];
+        updateHeaderInfo();
+        updatePortfolio();
+        renderTransactions();
+      }
+    });
+
+    socket.on('game:paused', () => {
+      gameStatus = 'paused';
+      document.getElementById('pauseOverlay').style.display = 'flex';
+    });
+
+    socket.on('game:resumed', () => {
+      gameStatus = 'active';
+      document.getElementById('pauseOverlay').style.display = 'none';
+    });
+
+    socket.on('game:ended', (data) => {
+      gameStatus = 'ended';
+      showEndOverlay(data.leaderboard);
+    });
+
+    socket.on('game:reset', () => {
+      localStorage.removeItem('teamId');
+      localStorage.removeItem('teamName');
+      window.location.href = '/index.html';
+    });
+
+    // ============================================================
+    // UI UPDATE FUNCTIONS
+    // ============================================================
+
+    function handleGameStatus(status) {
+      const overlay = document.getElementById('gameOverlay');
+      const pauseOv = document.getElementById('pauseOverlay');
+      if (status === 'lobby') {
+        overlay.style.display = 'flex';
+        document.getElementById('overlayEmoji').textContent = '⏳';
+        document.getElementById('overlayTitle').textContent = 'Waiting for Game to Start';
+        document.getElementById('overlayMsg').textContent = 'Your teacher will start the market soon. Get ready to trade!';
+        document.getElementById('overlayExtra').innerHTML = '';
+        pauseOv.style.display = 'none';
+      } else if (status === 'active') {
+        overlay.style.display = 'none';
+        pauseOv.style.display = 'none';
+      } else if (status === 'paused') {
+        overlay.style.display = 'none';
+        pauseOv.style.display = 'flex';
+      } else if (status === 'ended') {
+        overlay.style.display = 'none';
+        pauseOv.style.display = 'none';
+        // handled by game:ended event
+      }
+    }
+
+    function showEndOverlay(leaderboard) {
+      const overlay = document.getElementById('gameOverlay');
+      overlay.style.display = 'flex';
+      const myEntry = leaderboard ? leaderboard.find(e => e.id === teamId) : null;
+      const rank = myEntry ? leaderboard.indexOf(myEntry) + 1 : null;
+      document.getElementById('overlayEmoji').textContent = rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '📊';
+      document.getElementById('overlayTitle').textContent = 'Game Over!';
+      const pnl = myEntry ? myEntry.pnl : 0;
+      const pnlPct = myEntry ? myEntry.pnlPercent : 0;
+      document.getElementById('overlayMsg').textContent =
+        myEntry
+          ? `You finished #${rank} with £${myEntry.portfolioValue.toFixed(2)} (${pnl >= 0 ? '+' : ''}£${pnl.toFixed(2)}, ${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`
+          : 'The game has ended. Check the leaderboard!';
+      document.getElementById('overlayExtra').innerHTML = `
+        <div style="margin-top:16px;">
+          <a href="/leaderboard.html" style="color:var(--accent-blue); font-weight:700;">View Leaderboard →</a>
+        </div>`;
+    }
+
+    function setConnStatus(state, label) {
+      const dot = document.getElementById('connDot');
+      const lbl = document.getElementById('connLabel');
+      dot.className = 'connection-dot ' + state;
+      lbl.textContent = label;
+    }
+
+    function updateHeaderInfo() {
+      document.getElementById('teamNameDisplay').textContent = teamName;
+      document.getElementById('headerCash').textContent = formatCurrency(cash);
+      const total = getTotalPortfolioValue();
+      document.getElementById('headerPortfolio').textContent = formatCurrency(total);
+      const pnl = total - startingCapital;
+      const pnlEl = document.getElementById('headerPnl');
+      pnlEl.textContent = (pnl >= 0 ? '+' : '') + formatCurrency(pnl);
+      pnlEl.style.color = pnl >= 0 ? 'var(--positive)' : 'var(--negative)';
+    }
+
+    function getTotalPortfolioValue() {
+      let hv = 0;
+      for (const [sym, qty] of Object.entries(holdings)) {
+        const stock = stocks.find(s => s.symbol === sym);
+        if (stock && qty > 0) hv += stock.price * qty;
+      }
+      return cash + hv;
+    }
+
+    function getHoldingsValue() {
+      let hv = 0;
+      for (const [sym, qty] of Object.entries(holdings)) {
+        const stock = stocks.find(s => s.symbol === sym);
+        if (stock && qty > 0) hv += stock.price * qty;
+      }
+      return hv;
+    }
+
+    function updatePortfolio() {
+      const total = getTotalPortfolioValue();
+      const hv = getHoldingsValue();
+      const pnl = total - startingCapital;
+      const pnlPct = (pnl / startingCapital) * 100;
+
+      // Summary
+      document.getElementById('cashDisplay').textContent = formatCurrency(cash);
+      document.getElementById('holdingsValue').textContent = formatCurrency(hv);
+      document.getElementById('totalValue').textContent = formatCurrency(total);
+
+      const pnlEl = document.getElementById('pnlDisplay');
+      const sign = pnl >= 0 ? '+' : '';
+      pnlEl.textContent = `${sign}${formatCurrency(pnl)} (${sign}${pnlPct.toFixed(2)}%)`;
+      pnlEl.style.color = pnl >= 0 ? 'var(--positive)' : pnl < 0 ? 'var(--negative)' : 'var(--text-secondary)';
+
+      // Holdings list
+      const list = document.getElementById('holdingsList');
+      const held = Object.entries(holdings).filter(([_, q]) => q > 0);
+
+      if (held.length === 0) {
+        list.innerHTML = '<div class="portfolio-empty">No holdings yet. Buy some shares to get started!</div>';
+      } else {
+        list.innerHTML = held.map(([sym, qty]) => {
+          const stock = stocks.find(s => s.symbol === sym);
+          const price = stock ? stock.price : 0;
+          const val = price * qty;
+          const avg = avgBuyPrices[sym] || price;
+          const itemPnl = (price - avg) * qty;
+          const itemPnlPct = ((price - avg) / avg) * 100;
+          return `<div class="holding-row">
+            <span class="holding-sym">${sym}</span>
+            <div class="holding-info">${qty} shares<br>Avg £${avg.toFixed(2)}</div>
+            <div style="text-align:right; flex:1;">
+              <div class="holding-val">${formatCurrency(val)}</div>
+              <div class="holding-pnl ${itemPnl >= 0 ? 'pnl-positive' : 'pnl-negative'}">
+                ${itemPnl >= 0 ? '+' : ''}${formatCurrency(itemPnl)}
+              </div>
+            </div>
+            <button class="btn btn-danger btn-sm holding-sell" onclick="quickSell('${sym}', ${qty})">Sell</button>
+          </div>`;
+        }).join('');
+      }
+
+      // Update header
+      updateHeaderInfo();
+    }
+
+    function updateStockCards(stockList) {
+      const grid = document.getElementById('stocksGrid');
+      if (!stockList || stockList.length === 0) return;
+
+      if (grid.children.length === 0) {
+        // Build cards
+        grid.innerHTML = stockList.map(s => `
+          <div class="stock-card-trade" id="card-${s.symbol}" onclick="selectStock('${s.symbol}')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <div class="sym">${s.symbol}</div>
+                <div class="nm">${s.name}</div>
+              </div>
+              <div>${getSectorTag(s.sector)}</div>
+            </div>
+            <div class="pr" id="price-${s.symbol}">£${s.price.toFixed(2)}</div>
+            <div class="ch" id="change-${s.symbol}"></div>
+            <div class="sp" id="sparkline-${s.symbol}"></div>
+          </div>
+        `).join('');
+      }
+
+      // Update prices/changes
+      stockList.forEach(s => {
+        const priceEl = document.getElementById('price-' + s.symbol);
+        const changeEl = document.getElementById('change-' + s.symbol);
+        const spEl = document.getElementById('sparkline-' + s.symbol);
+        if (priceEl) {
+          priceEl.textContent = '£' + s.price.toFixed(2);
+        }
+        if (changeEl) {
+          const chg = ((s.price - s.startPrice) / s.startPrice) * 100;
+          const isUp = chg >= 0;
+          changeEl.className = 'ch ' + (isUp ? 'price-up' : 'price-down');
+          changeEl.textContent = (isUp ? '+' : '') + chg.toFixed(2) + '%';
+        }
+        if (spEl && s.priceHistory) {
+          spEl.innerHTML = createSparkline(s.priceHistory.slice(-20), 120, 36);
+        }
+      });
+    }
+
+    function updateTicker(stockList) {
+      if (!stockList || stockList.length === 0) return;
+      const doubled = [...stockList, ...stockList];
+      document.getElementById('tickerContent').innerHTML = doubled.map(s => {
+        const chg = ((s.price - s.startPrice) / s.startPrice) * 100;
+        const isUp = chg >= 0;
+        return `<div class="ticker-item">
+          <span class="ticker-symbol">${s.symbol}</span>
+          <span class="ticker-price">£${s.price.toFixed(2)}</span>
+          <span class="ticker-change ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${chg.toFixed(2)}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    function updateStockSelect(stockList) {
+      const sel = document.getElementById('stockSelect');
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">-- Select a stock --</option>' +
+        stockList.map(s => `<option value="${s.symbol}" ${s.symbol === cur ? 'selected' : ''}>${s.symbol} - ${s.name}</option>`).join('');
+    }
+
+    function animatePriceChange(symbol, isUp) {
+      const el = document.getElementById('price-' + symbol);
+      if (!el) return;
+      el.classList.remove('price-flash-up', 'price-flash-down');
+      void el.offsetWidth; // reflow
+      el.classList.add(isUp ? 'price-flash-up' : 'price-flash-down');
+      setTimeout(() => el.classList.remove('price-flash-up', 'price-flash-down'), 700);
+    }
+
+    // ============================================================
+    // ORDER FORM
+    // ============================================================
+
+    function selectStock(symbol) {
+      selectedSymbol = symbol;
+      document.querySelectorAll('.stock-card-trade').forEach(c => c.classList.remove('selected'));
+      const card = document.getElementById('card-' + symbol);
+      if (card) card.classList.add('selected');
+      document.getElementById('stockSelect').value = symbol;
+      document.getElementById('selectedStockBadge').textContent = symbol;
+      updateCostBreakdown();
+      document.getElementById('executeBtn').disabled = (gameStatus !== 'active');
+      if (gameStatus === 'active') {
+        const action = currentAction;
+        document.getElementById('executeBtn').textContent = `${action === 'BUY' ? '▲ Buy' : '▼ Sell'} ${symbol}`;
+        document.getElementById('executeBtn').className = action === 'BUY' ? 'buy-btn' : 'sell-btn';
+      }
+    }
+
+    function onStockSelectChange() {
+      const sel = document.getElementById('stockSelect');
+      if (sel.value) selectStock(sel.value);
+    }
+
+    function setAction(action) {
+      currentAction = action;
+      document.getElementById('buyBtn').className  = 'action-btn' + (action === 'BUY'  ? ' active-buy'  : '');
+      document.getElementById('sellBtn').className = 'action-btn' + (action === 'SELL' ? ' active-sell' : '');
+      updateCostBreakdown();
+      if (selectedSymbol && gameStatus === 'active') {
+        document.getElementById('executeBtn').textContent = `${action === 'BUY' ? '▲ Buy' : '▼ Sell'} ${selectedSymbol}`;
+        document.getElementById('executeBtn').className = action === 'BUY' ? 'buy-btn' : 'sell-btn';
+      }
+    }
+
+    function adjustQty(delta) {
+      const input = document.getElementById('qtyInput');
+      const newVal = Math.max(1, Math.min(500, (parseInt(input.value) || 0) + delta));
+      input.value = newVal;
+      updateCostBreakdown();
+    }
+
+    function updateCostBreakdown() {
+      const sym = selectedSymbol || document.getElementById('stockSelect').value;
+      const qty = parseInt(document.getElementById('qtyInput').value) || 0;
+      const stock = stocks.find(s => s.symbol === sym);
+      const feePercent = 1;
+
+      if (!stock || qty <= 0) {
+        document.getElementById('costPrice').textContent = '£0.00';
+        document.getElementById('costValue').textContent = '£0.00';
+        document.getElementById('costFee').textContent = '£0.00';
+        document.getElementById('costTotal').textContent = '£0.00';
+        document.getElementById('sharesOwned').style.display = 'none';
+        return;
+      }
+
+      const price = stock.price;
+      const value = price * qty;
+      const fee = Math.round(value * feePercent) / 100;
+      const owned = holdings[sym] || 0;
+
+      document.getElementById('costPrice').textContent = '£' + price.toFixed(2);
+      document.getElementById('costValue').textContent = formatCurrency(value);
+      document.getElementById('costFee').textContent = formatCurrency(fee);
+
+      if (currentAction === 'BUY') {
+        const total = value + fee;
+        document.getElementById('costTotal').textContent = formatCurrency(total);
+        document.getElementById('costTotalLabel').textContent = 'Total cost:';
+      } else {
+        const proceeds = value - fee;
+        document.getElementById('costTotal').textContent = formatCurrency(proceeds);
+        document.getElementById('costTotalLabel').textContent = 'Proceeds:';
+      }
+
+      if (owned > 0) {
+        document.getElementById('sharesOwned').style.display = 'flex';
+        document.getElementById('ownedCount').textContent = owned + ' shares';
+      } else {
+        document.getElementById('sharesOwned').style.display = 'none';
+      }
+    }
+
+    function executeTrade() {
+      const sym = selectedSymbol || document.getElementById('stockSelect').value;
+      const qty = parseInt(document.getElementById('qtyInput').value) || 0;
+
+      if (!sym || qty <= 0) {
+        showTradeMessage('Please select a stock and quantity.', 'error');
+        return;
+      }
+
+      if (!teamId) {
+        showTradeMessage('Not logged in. Please go back to the home page.', 'error');
+        return;
+      }
+
+      if (gameStatus !== 'active') {
+        showTradeMessage('Trading is not active right now.', 'error');
+        return;
+      }
+
+      // Confirm large trades
+      const stock = stocks.find(s => s.symbol === sym);
+      const total = getTotalPortfolioValue();
+      if (stock) {
+        const tradeVal = stock.price * qty;
+        if (tradeVal > total * 0.25) {
+          if (!confirm(`This is a large trade worth ${formatCurrency(tradeVal)} (${((tradeVal/total)*100).toFixed(0)}% of your portfolio). Are you sure?`)) {
+            return;
+          }
+        }
+      }
+
+      document.getElementById('executeBtn').disabled = true;
+      socket.emit('trade:execute', { teamId, symbol: sym, action: currentAction, quantity: qty });
+    }
+
+    function quickSell(symbol, qty) {
+      selectedSymbol = symbol;
+      document.getElementById('stockSelect').value = symbol;
+      setAction('SELL');
+      document.getElementById('qtyInput').value = qty;
+      updateCostBreakdown();
+      document.getElementById('executeBtn').textContent = `▼ Sell ${symbol}`;
+      document.getElementById('executeBtn').className = 'sell-btn';
+      document.getElementById('executeBtn').disabled = false;
+      window.scrollTo({ top: document.querySelector('.trade-layout').offsetTop, behavior: 'smooth' });
+    }
+
+    function showTradeMessage(msg, type) {
+      const el = document.getElementById('tradeMessage');
+      el.textContent = msg;
+      el.className = type;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; document.getElementById('executeBtn').disabled = false; }, 4000);
+    }
+
+    // ============================================================
+    // TRANSACTIONS
+    // ============================================================
+
+    function addTransaction(trade) {
+      transactions.unshift(trade);
+      renderTransactions();
+    }
+
+    function renderTransactions() {
+      const list = document.getElementById('txList');
+      document.getElementById('txCount').textContent = transactions.length + ' trade' + (transactions.length !== 1 ? 's' : '');
+      if (transactions.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.8rem;">No trades yet</div>';
+        return;
+      }
+      list.innerHTML = transactions.slice(0, 50).map(t => `
+        <div class="tx-item">
+          <span class="tx-time">${formatTime(t.timestamp)}</span>
+          <span class="tx-badge ${t.action === 'BUY' ? 'b' : 's'}">${t.action}</span>
+          <span class="tx-sym">${t.symbol}</span>
+          <span class="tx-qty">${t.quantity}×</span>
+          <span style="color:var(--text-muted); font-size:0.72rem;">£${t.price.toFixed(2)}</span>
+          <span class="tx-val ${t.action === 'BUY' ? 'pnl-negative' : 'pnl-positive'}">${t.action === 'BUY' ? '-' : '+'}${formatCurrency(t.value)}</span>
+        </div>
+      `).join('');
+    }
+
+    // ============================================================
+    // NEWS
+    // ============================================================
+
+    let newsFlashTimeout = null;
+
+    function showNewsFlash(event) {
+      const el = document.getElementById('newsFlash');
+      const typeClass = 'news-' + event.type;
+      const impacts = getImpactsHtml(event.affectedStocks || []);
+
+      el.innerHTML = `
+        <div class="news-banner ${typeClass}">
+          <div class="news-banner-inner">
+            <span class="news-banner-emoji">${event.emoji || '📰'}</span>
+            <div class="news-banner-text">
+              <h3>${event.headline}</h3>
+              <p>${event.body || ''}</p>
+            </div>
+            <div class="news-banner-impacts">${impacts}</div>
+            <button onclick="dismissNewsFlash()" style="background:rgba(255,255,255,0.15); border:none; color:#fff; cursor:pointer; padding:6px 12px; border-radius:6px; font-size:0.8rem; margin-left:8px; flex-shrink:0;">✕</button>
+          </div>
+        </div>`;
+      el.style.display = 'block';
+
+      if (newsFlashTimeout) clearTimeout(newsFlashTimeout);
+      newsFlashTimeout = setTimeout(dismissNewsFlash, 10000);
+    }
+
+    function dismissNewsFlash() {
+      document.getElementById('newsFlash').style.display = 'none';
+    }
+
+    function getImpactsHtml(affectedStocks) {
+      if (!affectedStocks || affectedStocks.length === 0) return '';
+      return affectedStocks.map(s =>
+        `<span class="impact-badge">${s.symbol} ${s.percent >= 0 ? '+' : ''}${s.percent.toFixed(1)}%</span>`
+      ).join('');
+    }
+
+    function addNewsToFeed(event) {
+      const feed = document.getElementById('newsFeed');
+      const emptyState = feed.querySelector('.empty-state');
+      if (emptyState) emptyState.remove();
+
+      const card = document.createElement('div');
+      card.className = 'news-card news-' + event.type;
+      card.innerHTML = `
+        <div class="news-card-time">${event.emoji || '📰'} ${formatTime(event.timestamp)}</div>
+        <div class="news-card-headline">${event.headline}</div>
+        ${event.body ? `<div class="news-card-body">${event.body}</div>` : ''}
+        ${event.affectedStocks && event.affectedStocks.length ? `<div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;">
+          ${event.affectedStocks.map(s => `<span class="chip">${s.symbol} <span style="color:${s.percent >= 0 ? 'var(--positive)' : 'var(--negative)'}; font-weight:700;">${s.percent >= 0 ? '+' : ''}${s.percent.toFixed(1)}%</span></span>`).join('')}
+        </div>` : ''}
+      `;
+      feed.insertBefore(card, feed.firstChild);
+      document.getElementById('newsCount').textContent = newsEvents.length + 1 + ' event' + (newsEvents.length !== 0 ? 's' : '');
+    }
+
+    // ============================================================
+    // SPARKLINES
+    // ============================================================
+
+    function createSparkline(prices, width, height, color) {
+      width = width || 80; height = height || 32;
+      if (!prices || prices.length < 2) return '<svg width="' + width + '" height="' + height + '"></svg>';
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const range = max - min || 1;
+      const pts = prices.map((p, i) => {
+        const x = (i / (prices.length - 1)) * width;
+        const y = height - 4 - ((p - min) / range) * (height - 8);
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+      const isUp = prices[prices.length - 1] >= prices[0];
+      const c = color || (isUp ? '#10b981' : '#ef4444');
+      const uid = 'sg' + Math.random().toString(36).substr(2, 5);
+      return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+        <defs>
+          <linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${c}" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    // ============================================================
+    // FORMAT HELPERS
+    // ============================================================
+
+    function formatCurrency(n) {
+      return '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatPercent(n) {
+      return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        return d.toTimeString().slice(0, 8);
+      } catch { return iso; }
+    }
+
+    function getSectorTag(sector) {
+      const map = {
+        'Technology': 'tag-tech',
+        'Automotive': 'tag-auto',
+        'Energy': 'tag-energy',
+        'Finance': 'tag-finance',
+        'Retail': 'tag-retail',
+        'Entertainment': 'tag-entertainment'
+      };
+      return `<span class="tag ${map[sector] || ''}">${sector}</span>`;
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    document.getElementById('teamNameDisplay').textContent = teamName || '--';
+  </script>
+</body>
+</html>

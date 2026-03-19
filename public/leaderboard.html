@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Leaderboard - Ysgol David Hughes</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* Background grid */
+    .lb-grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Header */
+    .lb-header {
+      background: linear-gradient(135deg, #070d1a 0%, #0d1628 100%);
+      border-bottom: 2px solid var(--border-light);
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .lb-title-block {
+      text-align: center;
+      flex: 1;
+    }
+
+    .lb-school-name {
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--accent-gold), #fbbf24, var(--accent-gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 3s ease infinite;
+      background-size: 200% auto;
+    }
+
+    .lb-subtitle {
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #fff;
+      margin-top: 2px;
+      text-shadow: 0 0 30px rgba(59,130,246,0.5);
+    }
+
+    .lb-live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(16,185,129,0.12);
+      border: 2px solid var(--positive);
+      color: var(--positive);
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .lb-timer-block {
+      text-align: right;
+      min-width: 140px;
+    }
+
+    .lb-timer-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .lb-timer {
+      font-size: 2.4rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .lb-timer.warning { color: var(--accent-gold); animation: pulseGlow 1s ease infinite; }
+    .lb-timer.critical { color: var(--negative); animation: flashRed 0.5s ease infinite alternate; }
+
+    /* Main leaderboard area */
+    .lb-main {
+      flex: 1;
+      display: flex;
+      gap: 0;
+      overflow: hidden;
+      position: relative;
+      z-index: 5;
+    }
+
+    .lb-table-section {
+      flex: 1;
+      padding: 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* Leaderboard rows */
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 24px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: slideInLeft 0.4s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lb-row::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+      opacity: 0.4;
+    }
+
+    .lb-row.rank-1 {
+      border-color: var(--accent-gold);
+      background: linear-gradient(135deg, rgba(245,158,11,0.12), var(--bg-card));
+      box-shadow: 0 0 30px rgba(245,158,11,0.2), inset 0 0 30px rgba(245,158,11,0.04);
+    }
+    .lb-row.rank-1::before { background: linear-gradient(90deg, transparent, var(--accent-gold), transparent); opacity: 0.8; }
+
+    .lb-row.rank-2 {
+      border-color: #9ca3af;
+      background: linear-gradient(135deg, rgba(156,163,175,0.1), var(--bg-card));
+    }
+    .lb-row.rank-3 {
+      border-color: #cd7f32;
+      background: linear-gradient(135deg, rgba(205,127,50,0.1), var(--bg-card));
+    }
+
+    .lb-rank-num {
+      font-size: 2.2rem;
+      font-weight: 900;
+      min-width: 60px;
+      text-align: center;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .lb-row.rank-1 .lb-rank-num { color: var(--accent-gold); font-size: 2.6rem; animation: winnerGlow 2s ease infinite; }
+    .lb-row.rank-2 .lb-rank-num { color: #c0c8d4; font-size: 2.4rem; }
+    .lb-row.rank-3 .lb-rank-num { color: #cd7f32; font-size: 2.3rem; }
+
+    .lb-rank-change {
+      font-size: 1rem;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .lb-team-name {
+      flex: 1;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lb-row.rank-1 .lb-team-name { font-size: 1.8rem; }
+
+    .lb-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-align: right;
+      min-width: 180px;
+    }
+    .lb-row.rank-1 .lb-value { font-size: 2rem; }
+
+    .lb-pnl {
+      font-size: 1rem;
+      font-weight: 700;
+      min-width: 120px;
+      text-align: right;
+    }
+
+    .lb-trades {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--bg-primary);
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Podium sidebar for top 3 */
+    .lb-podium {
+      width: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 20px;
+      gap: 0;
+    }
+
+    /* Ticker at bottom */
+    .lb-ticker-bar {
+      background: var(--bg-secondary);
+      border-top: 2px solid var(--border-light);
+      height: 44px;
+      overflow: hidden;
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    /* Breaking news overlay */
+    #breakingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0,0,0,0.92);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      animation: fadeIn 0.3s ease;
+      padding: 40px;
+    }
+
+    .breaking-label-big {
+      font-size: 4rem;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--negative);
+      text-shadow: 0 0 40px rgba(239,68,68,0.8), 0 0 80px rgba(239,68,68,0.4);
+      animation: crashPulse 0.6s ease infinite;
+    }
+    .breaking-label-big.positive { color: var(--positive); text-shadow: 0 0 40px rgba(16,185,129,0.8); animation: pulseGlow 0.8s ease infinite; }
+    .breaking-label-big.neutral  { color: var(--accent-blue); text-shadow: 0 0 40px rgba(59,130,246,0.8); animation: pulseGlow 1.2s ease infinite; }
+
+    .breaking-headline-big {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: #fff;
+      text-align: center;
+      max-width: 900px;
+      line-height: 1.2;
+      text-shadow: 0 4px 30px rgba(0,0,0,0.8);
+      animation: scaleIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .breaking-body-big {
+      font-size: 1.3rem;
+      color: rgba(255,255,255,0.8);
+      text-align: center;
+      max-width: 800px;
+      line-height: 1.5;
+    }
+
+    .breaking-emoji-big {
+      font-size: 5rem;
+      animation: bounceIn 0.6s ease;
+    }
+
+    .breaking-impacts-big {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .bib-chip {
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      border: 2px solid;
+      animation: scaleIn 0.4s ease;
+    }
+    .bib-chip.up   { color: var(--positive); border-color: var(--positive); background: rgba(16,185,129,0.15); }
+    .bib-chip.down { color: var(--negative); border-color: var(--negative); background: rgba(239,68,68,0.15); }
+
+    .breaking-dismiss-bar {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dismiss-progress {
+      width: 200px;
+      height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .dismiss-bar {
+      height: 100%;
+      background: var(--accent-blue);
+      border-radius: 2px;
+      width: 100%;
+      animation: shrinkBar 8s linear forwards;
+    }
+    @keyframes shrinkBar {
+      from { width: 100%; }
+      to   { width: 0%; }
+    }
+
+    /* Winner screen */
+    #winnerScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: radial-gradient(ellipse at center, #0d1628 0%, #070d1a 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .winner-trophy { font-size: 6rem; animation: bounce 1.5s ease infinite; }
+
+    .winner-label {
+      font-size: 3.5rem;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, var(--accent-gold), #fbbf24, var(--accent-gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: winnerGlow 1.5s ease infinite;
+      background-size: 200% auto;
+    }
+
+    .winner-name {
+      font-size: 3rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 40px rgba(245,158,11,0.6);
+    }
+
+    .winner-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--positive);
+      text-shadow: var(--glow-green);
+    }
+
+    /* Confetti */
+    .confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9997;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      top: -20px;
+      animation: confettiFall linear forwards;
+    }
+
+    /* Lobby/paused status strip */
+    .status-strip {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+      text-align: center;
+      pointer-events: none;
+    }
+    .status-strip h2 {
+      font-size: 3rem;
+      font-weight: 900;
+      color: rgba(255,255,255,0.15);
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="lb-grid-bg"></div>
+
+  <!-- Header -->
+  <div class="lb-header">
+    <div style="min-width:140px;">
+      <div class="lb-live-badge">
+        <div class="live-dot"></div>
+        <span id="lbStatusText">LIVE</span>
+      </div>
+    </div>
+
+    <div class="lb-title-block">
+      <div class="lb-school-name">🏆 Ysgol David Hughes - Stock Market Challenge</div>
+      <div class="lb-subtitle">Live Leaderboard</div>
+    </div>
+
+    <div class="lb-timer-block">
+      <div class="lb-timer-label">Time Remaining</div>
+      <div class="lb-timer" id="lbTimer">--:--</div>
+    </div>
+  </div>
+
+  <!-- Main area -->
+  <div class="lb-main">
+    <div class="lb-table-section" id="lbTableSection">
+      <!-- Populated by JS -->
+      <div class="status-strip" id="statusStrip">
+        <h2>Waiting for game to start...</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticker tape -->
+  <div class="lb-ticker-bar">
+    <div class="ticker-wrapper" style="height:44px; background:transparent; border:none;">
+      <div class="ticker-label" style="font-size:0.7rem; padding:4px 14px;">📈 PRICES</div>
+      <div class="ticker-content" id="lbTickerContent" style="gap:0;">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Breaking news overlay -->
+  <div id="breakingOverlay">
+    <span class="breaking-emoji-big" id="boEmoji">📰</span>
+    <div class="breaking-label-big" id="boLabel">BREAKING NEWS</div>
+    <div class="breaking-headline-big" id="boHeadline"></div>
+    <div class="breaking-body-big" id="boBody"></div>
+    <div class="breaking-impacts-big" id="boImpacts"></div>
+    <div class="breaking-dismiss-bar">
+      <span style="color:rgba(255,255,255,0.5); font-size:0.8rem;">Auto-dismiss in</span>
+      <div class="dismiss-progress"><div class="dismiss-bar" id="dismissBar"></div></div>
+      <button onclick="dismissBreaking()" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); color:#fff; padding:6px 16px; border-radius:6px; cursor:pointer; font-size:0.8rem;">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Winner screen -->
+  <div id="winnerScreen">
+    <div class="confetti-container" id="confettiContainer"></div>
+    <div class="winner-trophy">🏆</div>
+    <div class="winner-label">🎉 WINNER! 🎉</div>
+    <div class="winner-name" id="winnerName"></div>
+    <div class="winner-value" id="winnerValue"></div>
+    <div style="margin-top:16px; color:var(--text-secondary); font-size:1rem;">
+      <div id="winnerSubtitle"></div>
+    </div>
+    <div style="margin-top:32px;" id="winnerPodium"></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let stocks = [];
+    let leaderboard = [];
+    let prevRanks = {};
+    let gameStatus = 'lobby';
+    let startTime = null;
+    let duration = 30;
+    let timerInterval = null;
+    let breakingTimeout = null;
+
+    // ============================================================
+    // SOCKET HANDLERS
+    // ============================================================
+
+    socket.on('connect', () => {
+      console.log('[LB] Connected:', socket.id);
+    });
+
+    socket.on('game:state', (state) => {
+      gameStatus = state.status;
+      stocks = state.stocks || [];
+      startTime = state.startTime;
+      duration = state.duration || 30;
+      leaderboard = state.leaderboard || [];
+
+      updateLbStatus(state.status);
+      renderLeaderboard(leaderboard);
+      updateTicker(stocks);
+
+      if (state.status === 'active') {
+        startTimerUpdate();
+      } else if (state.status === 'ended') {
+        stopTimerUpdate();
+        if (leaderboard.length > 0) showWinnerScreen(leaderboard);
+      }
+    });
+
+    socket.on('price:update', (update) => {
+      if (update.stocks) {
+        update.stocks.forEach(us => {
+          const local = stocks.find(s => s.symbol === us.symbol);
+          if (local) { local.price = us.price; local.priceHistory = us.priceHistory; }
+        });
+        updateTicker(stocks);
+      }
+      if (update.leaderboard) {
+        leaderboard = update.leaderboard;
+        renderLeaderboard(leaderboard);
+      }
+    });
+
+    socket.on('news:event', (event) => {
+      console.log('[LB] News event:', event.headline);
+      showBreakingNews(event);
+    });
+
+    socket.on('game:started', (state) => {
+      gameStatus = 'active';
+      startTime = state.startTime;
+      duration = state.duration;
+      updateLbStatus('active');
+      startTimerUpdate();
+    });
+
+    socket.on('game:paused', () => {
+      gameStatus = 'paused';
+      stopTimerUpdate();
+      updateLbStatus('paused');
+    });
+
+    socket.on('game:resumed', () => {
+      gameStatus = 'active';
+      updateLbStatus('active');
+      startTimerUpdate();
+    });
+
+    socket.on('game:ended', (data) => {
+      gameStatus = 'ended';
+      stopTimerUpdate();
+      document.getElementById('lbTimer').textContent = 'ENDED';
+      updateLbStatus('ended');
+      if (data.leaderboard && data.leaderboard.length > 0) {
+        leaderboard = data.leaderboard;
+        renderLeaderboard(leaderboard);
+        setTimeout(() => showWinnerScreen(leaderboard), 3000);
+      }
+    });
+
+    socket.on('game:reset', () => {
+      gameStatus = 'lobby';
+      leaderboard = [];
+      stocks = [];
+      stopTimerUpdate();
+      document.getElementById('lbTimer').textContent = '--:--';
+      updateLbStatus('lobby');
+      document.getElementById('lbTableSection').innerHTML =
+        '<div class="status-strip"><h2>Waiting for game to start...</h2></div>';
+      document.getElementById('winnerScreen').style.display = 'none';
+    });
+
+    // ============================================================
+    // LEADERBOARD RENDERING
+    // ============================================================
+
+    function renderLeaderboard(lb) {
+      const section = document.getElementById('lbTableSection');
+      section.innerHTML = '';
+
+      if (!lb || lb.length === 0) {
+        section.innerHTML = '<div class="status-strip"><h2>Waiting for teams...</h2></div>';
+        return;
+      }
+
+      lb.forEach((entry, i) => {
+        const rank = i + 1;
+        const prevRank = prevRanks[entry.id];
+        let changeHtml = '';
+        if (prevRank !== undefined && prevRank !== rank) {
+          if (prevRank > rank) changeHtml = `<span style="color:var(--positive); font-size:1rem;">▲</span>`;
+          else                  changeHtml = `<span style="color:var(--negative); font-size:1rem;">▼</span>`;
+        }
+
+        const rankIcon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+        const pnlClass = entry.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+        const sign = entry.pnl >= 0 ? '+' : '';
+
+        const row = document.createElement('div');
+        row.className = 'lb-row rank-' + rank;
+        row.id = 'lbrow-' + entry.id;
+        row.innerHTML = `
+          <span class="lb-rank-num">${rankIcon}</span>
+          <span class="lb-rank-change">${changeHtml}</span>
+          <span class="lb-team-name">${entry.name}</span>
+          <span class="lb-value">£${entry.portfolioValue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          <span class="lb-pnl ${pnlClass}">${sign}£${Math.abs(entry.pnl).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})} (${sign}${entry.pnlPercent.toFixed(2)}%)</span>
+          <span class="lb-trades">${entry.tradeCount} trades</span>
+        `;
+        section.appendChild(row);
+
+        prevRanks[entry.id] = rank;
+      });
+    }
+
+    // ============================================================
+    // TICKER
+    // ============================================================
+
+    function updateTicker(stockList) {
+      if (!stockList || stockList.length === 0) return;
+      const doubled = [...stockList, ...stockList];
+      document.getElementById('lbTickerContent').innerHTML = doubled.map(s => {
+        const chg = ((s.price - s.startPrice) / s.startPrice) * 100;
+        const isUp = chg >= 0;
+        return `<div class="ticker-item" style="font-size:0.85rem; height:44px; padding:0 24px;">
+          <span class="ticker-symbol" style="font-size:0.9rem;">${s.symbol}</span>
+          <span class="ticker-price" style="font-size:0.9rem;">£${s.price.toFixed(2)}</span>
+          <span class="ticker-change ${isUp ? 'up' : 'down'}" style="font-size:0.82rem;">${isUp ? '+' : ''}${chg.toFixed(2)}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    // ============================================================
+    // STATUS
+    // ============================================================
+
+    function updateLbStatus(status) {
+      const el = document.getElementById('lbStatusText');
+      const strip = document.getElementById('statusStrip');
+      if (status === 'lobby') {
+        el.textContent = 'LOBBY';
+        if (strip) strip.style.display = 'block';
+      } else if (status === 'active') {
+        el.textContent = 'LIVE';
+        if (strip) strip.style.display = 'none';
+      } else if (status === 'paused') {
+        el.textContent = 'PAUSED';
+      } else if (status === 'ended') {
+        el.textContent = 'ENDED';
+      }
+    }
+
+    // ============================================================
+    // TIMER
+    // ============================================================
+
+    function startTimerUpdate() {
+      stopTimerUpdate();
+      timerInterval = setInterval(updateTimer, 1000);
+      updateTimer();
+    }
+
+    function stopTimerUpdate() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function updateTimer() {
+      const el = document.getElementById('lbTimer');
+      if (!startTime) { el.textContent = '--:--'; return; }
+      if (gameStatus === 'ended') { el.textContent = 'ENDED'; return; }
+      if (gameStatus === 'paused') { el.textContent = '⏸'; return; }
+
+      const elapsed = Math.floor((Date.now() - new Date(startTime).getTime()) / 1000);
+
+      if (duration > 0) {
+        const remaining = Math.max(0, duration * 60 - elapsed);
+        const m = Math.floor(remaining / 60);
+        const s = remaining % 60;
+        el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+        el.className = 'lb-timer' + (remaining < 60 ? ' critical' : remaining < 120 ? ' warning' : '');
+      } else {
+        const m = Math.floor(elapsed / 60);
+        const s = elapsed % 60;
+        el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+        el.className = 'lb-timer';
+      }
+    }
+
+    // ============================================================
+    // BREAKING NEWS
+    // ============================================================
+
+    function showBreakingNews(event) {
+      const overlay = document.getElementById('breakingOverlay');
+      const label   = document.getElementById('boLabel');
+      const headline = document.getElementById('boHeadline');
+      const body    = document.getElementById('boBody');
+      const impacts = document.getElementById('boImpacts');
+      const emoji   = document.getElementById('boEmoji');
+
+      emoji.textContent = event.emoji || '📰';
+      headline.textContent = event.headline;
+      body.textContent = event.body || '';
+
+      // Label style based on type
+      label.className = 'breaking-label-big ' + (event.type === 'positive' ? 'positive' : event.type === 'neutral' ? 'neutral' : '');
+      label.textContent = event.type === 'crash' ? '⚠ MARKET CRASH ⚠' : 'BREAKING NEWS';
+
+      // Impacts chips
+      if (event.affectedStocks && event.affectedStocks.length > 0) {
+        impacts.innerHTML = event.affectedStocks.map(s =>
+          `<span class="bib-chip ${s.percent >= 0 ? 'up' : 'down'}">${s.symbol} ${s.percent >= 0 ? '+' : ''}${s.percent.toFixed(1)}%</span>`
+        ).join('');
+      } else {
+        impacts.innerHTML = '';
+      }
+
+      // Reset dismiss bar animation
+      const db = document.getElementById('dismissBar');
+      db.style.animation = 'none';
+      void db.offsetWidth;
+      db.style.animation = 'shrinkBar 8s linear forwards';
+
+      overlay.style.display = 'flex';
+
+      if (breakingTimeout) clearTimeout(breakingTimeout);
+      breakingTimeout = setTimeout(dismissBreaking, 8000);
+    }
+
+    function dismissBreaking() {
+      document.getElementById('breakingOverlay').style.display = 'none';
+      if (breakingTimeout) { clearTimeout(breakingTimeout); breakingTimeout = null; }
+    }
+
+    // ============================================================
+    // WINNER SCREEN
+    // ============================================================
+
+    function showWinnerScreen(lb) {
+      if (!lb || lb.length === 0) return;
+      const winner = lb[0];
+
+      document.getElementById('winnerName').textContent = winner.name;
+      document.getElementById('winnerValue').textContent =
+        '£' + winner.portfolioValue.toLocaleString('en-GB', { minimumFractionDigits: 2 });
+
+      const sign = winner.pnl >= 0 ? '+' : '';
+      document.getElementById('winnerSubtitle').textContent =
+        `${sign}£${winner.pnl.toLocaleString('en-GB',{minimumFractionDigits:2})} (${sign}${winner.pnlPercent.toFixed(2)}%) from starting capital · ${winner.tradeCount} trades`;
+
+      // Podium for top 3
+      const podiumHtml = lb.slice(0, 3).map((e, i) => {
+        const rank = i + 1;
+        const icons = ['🥇','🥈','🥉'];
+        return `<div style="text-align:center; padding:0 20px;">
+          <div style="font-size:1.5rem;">${icons[i]}</div>
+          <div style="font-weight:800; font-size:0.9rem; color:var(--text-primary);">${e.name}</div>
+          <div style="font-size:0.78rem; color:var(--text-secondary);">£${e.portfolioValue.toLocaleString('en-GB',{minimumFractionDigits:2})}</div>
+        </div>`;
+      }).join('<div style="width:1px; background:var(--border); margin:0 8px;"></div>');
+      document.getElementById('winnerPodium').innerHTML =
+        `<div style="display:flex; align-items:flex-start; background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:16px 24px;">${podiumHtml}</div>`;
+
+      document.getElementById('winnerScreen').style.display = 'flex';
+      createConfetti();
+    }
+
+    function createConfetti() {
+      const container = document.getElementById('confettiContainer');
+      container.innerHTML = '';
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#06b6d4', '#f472b6', '#fbbf24'];
+      for (let i = 0; i < 80; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.width  = (8 + Math.random() * 10) + 'px';
+        piece.style.height = (8 + Math.random() * 10) + 'px';
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        piece.style.animationDuration = (2 + Math.random() * 4) + 's';
+        piece.style.animationDelay = (Math.random() * 3) + 's';
+        container.appendChild(piece);
+      }
+
+      // Continuously add more confetti
+      setTimeout(() => {
+        for (let i = 0; i < 60; i++) {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.left = Math.random() * 100 + 'vw';
+          piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          piece.style.width  = (8 + Math.random() * 12) + 'px';
+          piece.style.height = (8 + Math.random() * 12) + 'px';
+          piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+          piece.style.animationDuration = (2 + Math.random() * 4) + 's';
+          piece.style.animationDelay = (Math.random() * 2) + 's';
+          container.appendChild(piece);
+        }
+      }, 2000);
+    }
+
+    // Click winner screen to dismiss
+    document.getElementById('winnerScreen').addEventListener('click', () => {
+      document.getElementById('winnerScreen').style.display = 'none';
+    });
+  </script>
+</body>
+</html>

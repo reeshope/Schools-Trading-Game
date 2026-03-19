@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ysgol David Hughes - Stock Market Challenge</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Animated grid background */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.05) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridPulse 8s ease infinite;
+      z-index: 0;
+    }
+
+    /* Floating orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.12;
+      pointer-events: none;
+      animation: orbFloat 12s ease infinite;
+      z-index: 0;
+    }
+    .orb-1 { width: 400px; height: 400px; background: #3b82f6; top: -100px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 300px; height: 300px; background: #8b5cf6; bottom: -50px; right: -50px; animation-delay: 4s; }
+    .orb-3 { width: 250px; height: 250px; background: #06b6d4; top: 50%; left: 50%; animation-delay: 8s; }
+
+    @keyframes gridPulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -20px) scale(1.05); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* Main content */
+    .join-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    /* Logo/header */
+    .join-header {
+      text-align: center;
+    }
+
+    .school-logo {
+      font-size: 3.5rem;
+      margin-bottom: 8px;
+      animation: bounce 3s ease infinite;
+    }
+
+    .join-header h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #60a5fa, #06b6d4, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+      line-height: 1.2;
+    }
+
+    .join-header p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* Live market badge */
+    .live-market-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(16,185,129,0.1);
+      border: 1px solid var(--positive);
+      color: var(--positive);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      animation: liveGlow 2s ease infinite;
+    }
+
+    @keyframes liveGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(16,185,129,0.2); }
+      50%       { box-shadow: 0 0 20px rgba(16,185,129,0.5); }
+    }
+
+    /* Join card */
+    .join-card {
+      width: 100%;
+      background: rgba(17,29,53,0.85);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .join-card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 24px;
+    }
+
+    .code-input {
+      font-size: 2rem !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.2em !important;
+      text-align: center !important;
+      text-transform: uppercase !important;
+      padding: 18px !important;
+      border: 2px solid var(--border-light) !important;
+      border-radius: 12px !important;
+      color: var(--text-primary) !important;
+      background: var(--bg-primary) !important;
+      transition: all 0.2s !important;
+    }
+
+    .code-input:focus {
+      border-color: var(--accent-blue) !important;
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.2), 0 0 30px rgba(59,130,246,0.15) !important;
+    }
+
+    .code-input.error {
+      border-color: var(--negative) !important;
+      box-shadow: 0 0 0 4px rgba(239,68,68,0.2) !important;
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .join-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #3b82f6, #06b6d4);
+      color: white;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .join-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .join-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(59,130,246,0.5);
+    }
+
+    .join-btn:hover::after { opacity: 1; }
+    .join-btn:active { transform: translateY(0); }
+
+    .join-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status-msg.error { color: var(--negative); background: var(--negative-bg); border: 1px solid rgba(239,68,68,0.3); }
+    .status-msg.success { color: var(--positive); background: var(--positive-bg); border: 1px solid rgba(16,185,129,0.3); }
+    .status-msg.info { color: var(--accent-blue); background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); }
+
+    /* Mini ticker */
+    .mini-ticker {
+      width: 100%;
+      background: rgba(13,22,40,0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 8px 0;
+    }
+
+    .mini-ticker-label {
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .ticker-wrapper-join {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ticker-wrapper-join::before,
+    .ticker-wrapper-join::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 40px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .ticker-wrapper-join::before {
+      left: 0;
+      background: linear-gradient(to right, rgba(13,22,40,0.9), transparent);
+    }
+    .ticker-wrapper-join::after {
+      right: 0;
+      background: linear-gradient(to left, rgba(13,22,40,0.9), transparent);
+    }
+
+    .mini-ticker-content {
+      display: flex;
+      animation: tickerScroll 45s linear infinite;
+      width: max-content;
+    }
+
+    .mini-ticker-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 16px;
+      font-size: 0.8rem;
+      border-right: 1px solid var(--border);
+      height: 28px;
+    }
+
+    .mini-ticker-symbol { font-weight: 800; color: var(--text-primary); }
+    .mini-ticker-price  { color: var(--text-secondary); }
+    .mini-ticker-change { font-weight: 600; font-size: 0.72rem; }
+
+    /* Footer */
+    .join-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      z-index: 1;
+      position: relative;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    /* Lobby waiting notice */
+    .lobby-notice {
+      text-align: center;
+      padding: 12px 20px;
+      background: rgba(59,130,246,0.08);
+      border: 1px solid rgba(59,130,246,0.25);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="join-container">
+    <!-- Header -->
+    <div class="join-header">
+      <div class="school-logo">📈</div>
+      <h1>Ysgol David Hughes<br>Stock Market Challenge</h1>
+      <p>North Wales Schools Finance Education Event</p>
+    </div>
+
+    <!-- Live badge -->
+    <div class="live-market-badge">
+      <div class="live-dot"></div>
+      Live Market Simulation
+    </div>
+
+    <!-- Join card -->
+    <div class="join-card">
+      <h2>Enter Your Team Code</h2>
+
+      <div class="form-group">
+        <input
+          type="text"
+          id="joinCode"
+          class="code-input"
+          placeholder="e.g. BOLT247"
+          maxlength="10"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+        />
+      </div>
+
+      <div class="form-group" style="margin-top:8px;">
+        <button class="join-btn" id="joinBtn" onclick="joinGame()">
+          Join Market →
+        </button>
+      </div>
+
+      <div id="statusMsg" class="status-msg" style="display:none;"></div>
+
+      <div id="lobbyNotice" class="lobby-notice mt-3" style="display:none;">
+        ⏳ The market has not started yet. Get ready — trading will begin soon!
+      </div>
+    </div>
+
+    <!-- Mini stock ticker -->
+    <div class="mini-ticker">
+      <div class="mini-ticker-label">Live Market Preview</div>
+      <div class="ticker-wrapper-join">
+        <div class="mini-ticker-content" id="miniTicker">
+          <!-- populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="join-footer">
+      Powered by real market simulation &nbsp;·&nbsp; Ysgol David Hughes Finance Event
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let currentStocks = [];
+    let gameStatus = 'lobby';
+
+    // ---- Socket Handlers ----
+
+    socket.on('connect', () => {
+      console.log('[Socket] Connected:', socket.id);
+      showStatus('Connected to market server.', 'info');
+    });
+
+    socket.on('disconnect', () => {
+      console.log('[Socket] Disconnected');
+      showStatus('Connection lost. Reconnecting...', 'error');
+    });
+
+    socket.on('connect_error', () => {
+      showStatus('Cannot connect to server. Please check your network.', 'error');
+    });
+
+    socket.on('game:state', (state) => {
+      console.log('[Socket] game:state received', state.status);
+      gameStatus = state.status;
+      currentStocks = state.stocks || [];
+      renderMiniTicker(currentStocks);
+
+      if (state.status === 'lobby') {
+        document.getElementById('lobbyNotice').style.display = 'block';
+      } else {
+        document.getElementById('lobbyNotice').style.display = 'none';
+      }
+
+      if (state.status === 'ended') {
+        showStatus('The game has ended. See your teacher for results.', 'info');
+      }
+    });
+
+    socket.on('price:update', (update) => {
+      if (update.stocks) {
+        currentStocks = update.stocks;
+        renderMiniTicker(currentStocks);
+      }
+    });
+
+    socket.on('team:joined', (data) => {
+      console.log('[Socket] Joined as team:', data.name);
+      localStorage.setItem('teamId', data.teamId);
+      localStorage.setItem('teamName', data.name);
+      showStatus(`Welcome, ${data.name}! Taking you to the trading terminal...`, 'success');
+      document.getElementById('joinBtn').disabled = true;
+
+      setTimeout(() => {
+        window.location.href = '/trade.html';
+      }, 900);
+    });
+
+    socket.on('team:joinError', (data) => {
+      console.log('[Socket] Join error:', data.error);
+      showStatus(data.error, 'error');
+      document.getElementById('joinCode').classList.add('error');
+      document.getElementById('joinBtn').disabled = false;
+      document.getElementById('joinBtn').innerHTML = 'Join Market →';
+      setTimeout(() => {
+        document.getElementById('joinCode').classList.remove('error');
+      }, 1000);
+    });
+
+    socket.on('game:reset', () => {
+      showStatus('Game has been reset. Please wait for your teacher.', 'info');
+    });
+
+    // ---- UI Functions ----
+
+    function joinGame() {
+      const code = document.getElementById('joinCode').value.trim().toUpperCase();
+      if (!code) {
+        showStatus('Please enter your team code.', 'error');
+        document.getElementById('joinCode').classList.add('error');
+        setTimeout(() => document.getElementById('joinCode').classList.remove('error'), 1000);
+        return;
+      }
+
+      document.getElementById('joinBtn').disabled = true;
+      document.getElementById('joinBtn').innerHTML = '<span class="spinner"></span> Connecting...';
+      showStatus('Connecting to market...', 'info');
+      hideStatus();
+      setTimeout(() => showStatus('Connecting to market...', 'info'), 10);
+
+      socket.emit('team:join', { joinCode: code });
+    }
+
+    function showStatus(msg, type) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.className = 'status-msg ' + (type || '');
+      el.style.display = 'flex';
+    }
+
+    function hideStatus() {
+      // just let the new status overwrite
+    }
+
+    function renderMiniTicker(stocks) {
+      if (!stocks || stocks.length === 0) return;
+      const items = [...stocks, ...stocks].map(s => {
+        const change = ((s.price - s.startPrice) / s.startPrice) * 100;
+        const isUp = change >= 0;
+        return `<div class="mini-ticker-item">
+          <span class="mini-ticker-symbol">${s.symbol}</span>
+          <span class="mini-ticker-price">£${s.price.toFixed(2)}</span>
+          <span class="mini-ticker-change ${isUp ? 'price-up' : 'price-down'}">${isUp ? '+' : ''}${change.toFixed(2)}%</span>
+        </div>`;
+      }).join('');
+      document.getElementById('miniTicker').innerHTML = items;
+    }
+
+    // ---- Enter key support ----
+    document.getElementById('joinCode').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') joinGame();
+    });
+
+    // Auto-uppercase input
+    document.getElementById('joinCode').addEventListener('input', (e) => {
+      const pos = e.target.selectionStart;
+      e.target.value = e.target.value.toUpperCase();
+      e.target.setSelectionRange(pos, pos);
+      e.target.classList.remove('error');
+    });
+
+    // Check if already logged in
+    window.addEventListener('load', () => {
+      const existingTeamId = localStorage.getItem('teamId');
+      if (existingTeamId) {
+        console.log('[Auth] Existing team session found:', existingTeamId);
+        // Verify it's still valid by requesting state after connection
+        socket.on('connect', () => {
+          socket.emit('team:getState', { teamId: existingTeamId });
+        });
+      }
+    });
+  </script>
+</body>
+</html>

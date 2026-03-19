@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Market Control Center - Admin</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    body { padding: 0; overflow-x: hidden; }
+
+    .admin-header {
+      background: linear-gradient(135deg, var(--bg-secondary), #0a1528);
+      border-bottom: 2px solid var(--border-light);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: sticky; top: 0; z-index: 200;
+    }
+
+    .admin-header h1 {
+      font-size: 1.2rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      background: linear-gradient(90deg, #60a5fa, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .admin-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto;
+    }
+
+    .team-counter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .team-counter strong { color: var(--text-primary); }
+
+    /* Admin 3-column layout */
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      gap: 14px;
+      padding: 14px 16px;
+      max-width: 1600px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    /* ---- Left panel ---- */
+    .left-panel { display: flex; flex-direction: column; gap: 12px; }
+
+    .control-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .ctrl-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .ctrl-body { padding: 14px; }
+
+    .game-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transition: all 0.18s;
+      margin-bottom: 8px;
+    }
+    .game-btn:last-child { margin-bottom: 0; }
+
+    .btn-start  { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
+    .btn-pause  { background: linear-gradient(135deg, #b45309, #f59e0b); color: #fff; }
+    .btn-stop   { background: linear-gradient(135deg, #991b1b, #ef4444); color: #fff; }
+    .btn-reset  { background: var(--bg-secondary); color: var(--text-secondary); border: 1px solid var(--border-light); }
+
+    .game-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .game-btn:active { transform: translateY(0); }
+    .game-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .settings-grid .form-group { margin: 0; }
+    .full-width { grid-column: 1 / -1; }
+
+    /* Team list */
+    .team-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+
+    .team-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      animation: scaleIn 0.25s ease;
+    }
+
+    .team-item-name { flex: 1; font-weight: 700; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .team-code {
+      font-family: monospace;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      background: rgba(6,182,212,0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(6,182,212,0.3);
+      letter-spacing: 0.06em;
+    }
+
+    .team-remove {
+      width: 22px; height: 22px;
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 4px;
+      color: var(--negative);
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .team-remove:hover { background: rgba(239,68,68,0.35); }
+
+    /* Admin trade form */
+    .admin-trade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .admin-trade-grid .form-group { margin: 0; }
+    .span-full { grid-column: 1 / -1; }
+
+    /* ---- Center panel ---- */
+    .center-panel { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Stock cards admin */
+    .stocks-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stock-admin-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      transition: border-color 0.2s;
+    }
+
+    .stock-admin-card:hover { border-color: var(--border-light); }
+
+    .stock-admin-symbol { font-size: 1rem; font-weight: 800; }
+    .stock-admin-name   { font-size: 0.68rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stock-admin-price  { font-size: 1.15rem; font-weight: 700; margin: 5px 0 2px; }
+    .stock-admin-change { font-size: 0.78rem; font-weight: 600; }
+    .stock-admin-spark  { margin-top: 6px; }
+
+    .price-adjust-form {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .price-adjust-form input {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      border-radius: 4px 0 0 4px;
+      border-right: none;
+    }
+    .price-adjust-form button {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 0 4px 4px 0;
+      background: var(--accent-blue);
+      color: #fff;
+      border: 1px solid var(--accent-blue);
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .price-adjust-form button:hover { background: #2563eb; }
+
+    /* News panel */
+    .news-list-admin {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .news-event-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      border-left: 3px solid var(--border-light);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .news-event-item:hover { border-left-color: var(--accent-blue); background: var(--bg-card); }
+    .news-event-item.positive { border-left-color: var(--positive); }
+    .news-event-item.negative { border-left-color: var(--negative); }
+    .news-event-item.crash    { border-left-color: var(--negative); }
+    .news-event-item.neutral  { border-left-color: var(--accent-blue); }
+
+    .nei-emoji { font-size: 1.3rem; flex-shrink: 0; }
+    .nei-body  { flex: 1; min-width: 0; }
+    .nei-headline { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+    .nei-impacts  { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .nei-impact-chip {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+    .nei-impact-chip.up   { color: var(--positive); border-color: var(--positive); background: var(--positive-bg); }
+    .nei-impact-chip.down { color: var(--negative); border-color: var(--negative); background: var(--negative-bg); }
+    .nei-impact-chip.all  { color: var(--accent-gold); border-color: var(--accent-gold); background: rgba(245,158,11,0.1); }
+
+    .nei-trigger {
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--accent-blue);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+    .nei-trigger:hover { background: #2563eb; transform: scale(1.04); }
+    .nei-trigger.triggered { background: var(--positive); animation: flashGreen 0.5s ease; }
+
+    /* Custom news */
+    .impact-builder { display: flex; flex-direction: column; gap: 6px; }
+    .impact-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .impact-row select { flex: 1; }
+    .impact-row input  { width: 80px; flex-shrink: 0; }
+    .impact-row button { padding: 6px 10px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: var(--negative); border-radius: 4px; cursor: pointer; font-size: 0.8rem; flex-shrink: 0; }
+
+    /* ---- Right panel ---- */
+    .right-panel { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Leaderboard admin */
+    .lb-admin-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+      margin-bottom: 5px;
+      animation: scaleIn 0.3s ease;
+    }
+    .lb-admin-rank { font-size: 1.1rem; font-weight: 800; min-width: 28px; text-align: center; color: var(--text-muted); }
+    .lb-admin-rank.gold   { color: var(--accent-gold); }
+    .lb-admin-rank.silver { color: #c0c8d4; }
+    .lb-admin-rank.bronze { color: #cd7f32; }
+    .lb-admin-name { flex: 1; font-weight: 700; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-admin-val  { font-weight: 700; font-size: 0.9rem; }
+    .lb-admin-pnl  { font-size: 0.72rem; font-weight: 600; min-width: 60px; text-align: right; }
+    .lb-admin-cnt  { font-size: 0.68rem; color: var(--text-muted); background: var(--bg-primary); padding: 1px 6px; border-radius: 999px; }
+
+    /* Trade feed admin */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    /* Teams portfolio table */
+    .teams-portfolio {
+      overflow-x: auto;
+    }
+    .tp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+    .tp-table th {
+      padding: 6px 8px;
+      background: var(--bg-primary);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .tp-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(30,48,84,0.4);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+    .tp-table tr:hover td { background: rgba(59,130,246,0.03); }
+    .tp-table tr:last-child td { border-bottom: none; }
+
+    /* News confirmation toast */
+    #newsToast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      padding: 12px 20px;
+      background: var(--positive);
+      color: #fff;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      animation: slideInRight 0.3s ease;
+      display: none;
+      max-width: 320px;
+    }
+
+    /* Timer in header */
+    .admin-timer {
+      font-size: 1.6rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+    }
+
+    /* Manual section */
+    .manual-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    @media (max-width: 1200px) {
+      .admin-layout { grid-template-columns: 260px 1fr 280px; }
+      .stocks-admin-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .stocks-admin-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .stocks-admin-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Overlay -->
+  <div id="loginOverlay" style="
+    position:fixed; inset:0; z-index:9999;
+    background:#060d1a;
+    display:flex; align-items:center; justify-content:center;
+  ">
+    <div style="
+      background:var(--bg-card);
+      border:1px solid var(--border-light);
+      border-radius:16px;
+      padding:40px 48px;
+      width:340px;
+      text-align:center;
+      box-shadow:0 24px 64px rgba(0,0,0,0.6);
+    ">
+      <div style="font-size:2.2rem;margin-bottom:12px;">🏦</div>
+      <h2 style="font-size:1.2rem;font-weight:900;margin-bottom:4px;background:linear-gradient(90deg,#60a5fa,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Market Control Center</h2>
+      <p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:28px;">Admin access only</p>
+      <input id="loginInput" type="password" placeholder="Enter admin password"
+        style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:8px;border:1px solid var(--border-light);background:var(--bg-primary);color:var(--text-primary);font-size:0.95rem;margin-bottom:12px;outline:none;"
+        onkeydown="if(event.key==='Enter')submitLogin()"
+      />
+      <div id="loginError" style="color:#ef4444;font-size:0.8rem;min-height:18px;margin-bottom:10px;"></div>
+      <button onclick="submitLogin()" class="btn btn-primary" style="width:100%;padding:10px;">Unlock Dashboard</button>
+    </div>
+  </div>
+
+  <!-- Admin Header -->
+  <div class="admin-header">
+    <span style="font-size:1.4rem;">🏦</span>
+    <h1>Market Control Center</h1>
+    <div id="statusBadgeWrap">
+      <span class="status-badge status-lobby" id="statusBadge">LOBBY</span>
+    </div>
+    <div class="admin-timer" id="adminTimer">--:--</div>
+    <div class="admin-meta">
+      <div class="team-counter">
+        <div class="live-dot"></div>
+        <strong id="connectedCount">0</strong> teams
+      </div>
+      <div class="connection-dot connected" id="adminConnDot"></div>
+    </div>
+  </div>
+
+  <!-- News toast -->
+  <div id="newsToast"></div>
+
+  <!-- Main layout -->
+  <div class="admin-layout">
+
+    <!-- ===== LEFT: Controls ===== -->
+    <div class="left-panel">
+
+      <!-- Game controls -->
+      <div class="control-section">
+        <div class="ctrl-header">Game Controls</div>
+        <div class="ctrl-body">
+          <button class="game-btn btn-start" id="startBtn" onclick="startGame()">▶ Start Game</button>
+          <button class="game-btn btn-pause" id="pauseBtn" onclick="togglePause()" style="display:none;">⏸ Pause</button>
+          <button class="game-btn btn-stop"  id="stopBtn"  onclick="endGame()"      style="display:none;">⏹ End Game</button>
+          <button class="game-btn btn-reset" id="resetBtn" onclick="resetGame()"   style="display:none;">↺ Reset</button>
+        </div>
+      </div>
+
+      <!-- Settings (lobby only) -->
+      <div class="control-section" id="settingsSection">
+        <div class="ctrl-header">Game Settings</div>
+        <div class="ctrl-body">
+          <div class="settings-grid">
+            <div class="form-group">
+              <label>Starting Capital (£)</label>
+              <input type="number" id="settingCapital" value="10000" min="100" step="100">
+            </div>
+            <div class="form-group">
+              <label>Trading Fee (%)</label>
+              <input type="number" id="settingFee" value="1" min="0" max="10" step="0.5">
+            </div>
+            <div class="form-group full-width">
+              <label>Duration (minutes, 0 = unlimited)</label>
+              <input type="number" id="settingDuration" value="30" min="0" max="120">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team management -->
+      <div class="control-section">
+        <div class="ctrl-header">Team Management</div>
+        <div class="ctrl-body">
+          <div class="input-group mb-3">
+            <input type="text" id="newTeamName" placeholder="Team name..." maxlength="30">
+            <button class="btn btn-primary" onclick="addTeam()">+ Add</button>
+          </div>
+          <div class="team-list" id="teamList">
+            <div class="empty-state" style="padding:16px;">
+              <div style="font-size:1.5rem; margin-bottom:6px;">👥</div>
+              No teams yet. Add teams above.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Execute trade for team -->
+      <div class="control-section">
+        <div class="ctrl-header">Execute Trade for Team</div>
+        <div class="ctrl-body">
+          <div class="admin-trade-grid">
+            <div class="form-group">
+              <label>Team</label>
+              <select id="adminTradeTeam">
+                <option value="">Select team</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Stock</label>
+              <select id="adminTradeStock">
+                <option value="">Select stock</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Action</label>
+              <select id="adminTradeAction">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quantity</label>
+              <input type="number" id="adminTradeQty" value="10" min="1" max="500">
+            </div>
+            <div class="span-full">
+              <button class="btn btn-warning w-full" onclick="executeAdminTrade()">Execute Trade</button>
+            </div>
+          </div>
+          <div id="adminTradeResult" style="display:none; margin-top:8px; font-size:0.8rem; padding:8px; border-radius:6px;"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===== CENTER: Market ===== -->
+    <div class="center-panel">
+
+      <!-- Live stocks -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Live Market</h3>
+          <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+        </div>
+        <div class="card-body" style="padding:12px;">
+          <div class="stocks-admin-grid" id="adminStocksGrid">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- News events tabs -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📰 News Events</h3>
+          <div class="tabs" style="min-width:240px;">
+            <button class="tab active" id="tabPrebuilt" onclick="switchTab('prebuilt')">Pre-built (30)</button>
+            <button class="tab" id="tabCustom" onclick="switchTab('custom')">Custom News</button>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <!-- Prebuilt events -->
+          <div id="prebuiltPanel">
+            <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-ghost" onclick="filterNews('all')">All</button>
+              <button class="btn btn-sm" style="background:rgba(16,185,129,0.15); color:var(--positive); border:1px solid var(--positive);" onclick="filterNews('positive')">Positive</button>
+              <button class="btn btn-sm" style="background:rgba(239,68,68,0.15); color:var(--negative); border:1px solid var(--negative);" onclick="filterNews('negative')">Negative</button>
+              <button class="btn btn-sm" style="background:rgba(59,130,246,0.15); color:var(--accent-blue); border:1px solid var(--accent-blue);" onclick="filterNews('neutral')">Market-Wide</button>
+              <button class="btn btn-sm" style="background:rgba(239,68,68,0.2); color:#ff6b6b; border:1px solid #ff6b6b;" onclick="filterNews('crash')">CRASH</button>
+            </div>
+            <div class="news-list-admin" id="newsListAdmin">
+              <!-- populated by JS -->
+            </div>
+          </div>
+
+          <!-- Custom news -->
+          <div id="customPanel" style="display:none;">
+            <div class="form-group">
+              <label>Headline</label>
+              <input type="text" id="customHeadline" placeholder="Breaking: ...">
+            </div>
+            <div class="form-group">
+              <label>Body Text</label>
+              <textarea id="customBody" placeholder="News details..." rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Type</label>
+              <select id="customType">
+                <option value="positive">Positive</option>
+                <option value="negative">Negative</option>
+                <option value="neutral">Neutral/Market-Wide</option>
+                <option value="crash">CRASH</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Emoji</label>
+              <input type="text" id="customEmoji" value="📰" maxlength="2">
+            </div>
+
+            <label style="margin-bottom:8px; display:block;">Stock Price Impacts</label>
+            <div class="impact-builder" id="impactBuilder">
+              <!-- rows added by JS -->
+            </div>
+            <button class="btn btn-ghost btn-sm mt-2" onclick="addImpactRow()">+ Add Stock Impact</button>
+
+            <div class="divider"></div>
+            <button class="btn btn-warning w-full" onclick="broadcastCustomNews()">📡 Broadcast Custom News</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===== RIGHT: Intelligence ===== -->
+    <div class="right-panel">
+
+      <!-- Leaderboard -->
+      <div class="card">
+        <div class="card-header">
+          <h3>🏆 Leaderboard</h3>
+          <span class="live-badge" style="font-size:0.65rem;"><div class="live-dot"></div> LIVE</span>
+        </div>
+        <div class="card-body" style="padding:10px;">
+          <div id="adminLeaderboard">
+            <div class="empty-state"><div class="empty-icon">🏆</div>No teams yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live trade feed -->
+      <div class="card">
+        <div class="card-header">
+          <h3>⚡ Live Trades</h3>
+          <span id="tradeCount" style="font-size:0.75rem; color:var(--text-muted);">0 trades</span>
+        </div>
+        <div class="card-body" style="padding:10px;">
+          <div class="feed-list" id="adminTradeFeed">
+            <div class="empty-state" style="padding:20px;"><div class="empty-icon">⚡</div>No trades yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All teams portfolio -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📊 All Portfolios</h3>
+        </div>
+        <div class="card-body" style="padding:10px;">
+          <div class="teams-portfolio">
+            <table class="tp-table" id="portfoliosTable">
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  <th>Cash</th>
+                  <th>Holdings</th>
+                  <th>Value</th>
+                  <th>P&L</th>
+                </tr>
+              </thead>
+              <tbody id="portfoliosBody">
+                <tr><td colspan="5" style="text-align:center; padding:16px; color:var(--text-muted);">No teams</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Game Manual -->
+  <div style="padding: 0 16px 24px; max-width: 1600px; margin: 0 auto;">
+    <div class="manual-section">
+      <div class="collapsible-header" onclick="toggleManual()">
+        <span style="font-weight:700; font-size:0.9rem;">📖 Game Manual &amp; Facilitator Guide</span>
+        <span class="collapsible-arrow" id="manualArrow">▼</span>
+      </div>
+      <div id="manualBody" style="display:none; padding:24px; background:var(--bg-secondary);">
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:24px;">
+
+          <div>
+            <h3 style="color:var(--accent-blue); margin-bottom:12px;">🚀 Quick Start Guide</h3>
+            <ol style="color:var(--text-secondary); font-size:0.85rem; line-height:2; padding-left:18px;">
+              <li>Add teams using the "Team Management" panel</li>
+              <li>Each team gets a unique join code (e.g. BOLT247)</li>
+              <li>Teams open: <strong style="color:var(--accent-cyan);">http://[your-IP]:3000</strong></li>
+              <li>Teams enter their join code to connect</li>
+              <li>Adjust settings: capital, fee, duration</li>
+              <li>Click <strong style="color:var(--positive);">▶ Start Game</strong> to begin</li>
+              <li>Trigger news events for drama!</li>
+              <li>Click <strong style="color:var(--negative);">⏹ End Game</strong> to reveal winner</li>
+            </ol>
+          </div>
+
+          <div>
+            <h3 style="color:var(--accent-gold); margin-bottom:12px;">⚡ Strategic News Tips</h3>
+            <ul style="color:var(--text-secondary); font-size:0.85rem; line-height:2; padding-left:18px;">
+              <li>Wait 5-10 mins before triggering first event</li>
+              <li>Start with moderate positives to build confidence</li>
+              <li>Use MARKET CRASH mid-game for maximum drama</li>
+              <li>Trigger the AI boom and then APEX data breach</li>
+              <li>Use the oil spill for a sectoral lesson</li>
+              <li>End with the Budget for a green energy lesson</li>
+              <li>Give teams 30 seconds warning before big news</li>
+              <li>Show leaderboard on projector after each event!</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 style="color:var(--positive); margin-bottom:12px;">📅 Suggested 45-Minute Flow</h3>
+            <ul style="color:var(--text-secondary); font-size:0.85rem; line-height:2; padding-left:18px;">
+              <li><strong style="color:var(--text-primary);">0-5 min:</strong> Setup &amp; teams join</li>
+              <li><strong style="color:var(--text-primary);">5-7 min:</strong> Start game, explain stocks</li>
+              <li><strong style="color:var(--text-primary);">7-10 min:</strong> Free trading (prices drift)</li>
+              <li><strong style="color:var(--text-primary);">10 min:</strong> Trigger 2-3 positive events</li>
+              <li><strong style="color:var(--text-primary);">15 min:</strong> Show leaderboard, pause &amp; discuss</li>
+              <li><strong style="color:var(--text-primary);">20 min:</strong> MARKET CRASH! Resume</li>
+              <li><strong style="color:var(--text-primary);">25 min:</strong> Trigger sector events</li>
+              <li><strong style="color:var(--text-primary);">35 min:</strong> Markets Rebound event</li>
+              <li><strong style="color:var(--text-primary);">38 min:</strong> Final 2-min trading sprint</li>
+              <li><strong style="color:var(--text-primary);">40 min:</strong> End game, reveal winner 🏆</li>
+              <li><strong style="color:var(--text-primary);">40-45 min:</strong> Debrief &amp; discussion</li>
+            </ul>
+          </div>
+
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px;">
+          <div>
+            <h3 style="color:var(--accent-purple); margin-bottom:10px;">💡 Key Learning Points</h3>
+            <ul style="color:var(--text-secondary); font-size:0.85rem; line-height:1.9; padding-left:18px;">
+              <li>News affects share prices instantly — markets react to information</li>
+              <li>Diversification spreads risk (don't put all money in one stock!)</li>
+              <li>Trading fees eat into profits — costs matter</li>
+              <li>Sector-wide events affect all companies in an industry</li>
+              <li>Panic selling in a crash locks in losses</li>
+              <li>Environmental events have real financial impacts</li>
+              <li>Buy low, sell high — simple in theory, hard in practice</li>
+            </ul>
+          </div>
+          <div>
+            <h3 style="color:var(--accent-cyan); margin-bottom:10px;">🔧 Troubleshooting</h3>
+            <ul style="color:var(--text-secondary); font-size:0.85rem; line-height:1.9; padding-left:18px;">
+              <li><strong style="color:var(--text-primary);">Team can't connect:</strong> Share your IP address (shown at server startup), ensure same WiFi</li>
+              <li><strong style="color:var(--text-primary);">Wrong join code:</strong> Codes are case-insensitive. Check the Team Management panel</li>
+              <li><strong style="color:var(--text-primary);">Team disconnected:</strong> They can rejoin with the same code — state is saved</li>
+              <li><strong style="color:var(--text-primary);">Prices frozen:</strong> Check game is Active (not Paused)</li>
+              <li><strong style="color:var(--text-primary);">Need to adjust:</strong> Use "Adjust Price" on any stock card</li>
+              <li><strong style="color:var(--text-primary);">No device:</strong> Use "Execute Trade for Team" to trade on their behalf</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // ============================================================
+    // STATE
+    // ============================================================
+
+    const socket = io();
+    let adminAuthed = false;
+
+    // ============================================================
+    // ADMIN AUTH
+    // ============================================================
+
+    function submitLogin() {
+      const pw = document.getElementById('loginInput').value;
+      socket.emit('admin:auth', { password: pw });
+    }
+
+    socket.on('admin:authOk', () => {
+      adminAuthed = true;
+      document.getElementById('loginOverlay').style.display = 'none';
+      socket.emit('admin:getState'); // not strictly needed — server already sent game:state on connect
+    });
+
+    socket.on('admin:authFail', (data) => {
+      document.getElementById('loginError').textContent = data.error || 'Incorrect password.';
+      document.getElementById('loginInput').value = '';
+      document.getElementById('loginInput').focus();
+    });
+
+    socket.on('admin:authRequired', () => {
+      document.getElementById('loginOverlay').style.display = 'flex';
+      document.getElementById('loginError').textContent = 'Session expired. Please log in again.';
+    });
+
+    let gameStatus = 'lobby';
+    let stocks = [];
+    let teams = {};
+    let leaderboard = [];
+    let newsEvents = [];
+    let allNewsFeed = [];
+    let startTime = null;
+    let duration = 30;
+    let tradeTotal = 0;
+    let timerInterval = null;
+    let currentNewsFilter = 'all';
+
+    // ============================================================
+    // SOCKET HANDLERS
+    // ============================================================
+
+    socket.on('connect', () => {
+      console.log('[Admin] Connected:', socket.id);
+      document.getElementById('adminConnDot').className = 'connection-dot connected';
+    });
+
+    socket.on('disconnect', () => {
+      document.getElementById('adminConnDot').className = 'connection-dot disconnected';
+    });
+
+    socket.on('game:state', (state) => {
+      console.log('[Admin] game:state', state.status);
+      gameStatus = state.status;
+      stocks = state.stocks || [];
+      startTime = state.startTime;
+      duration = state.duration || 30;
+      leaderboard = state.leaderboard || [];
+      document.getElementById('connectedCount').textContent = state.teamCount || 0;
+      updateGameControls(state.status);
+      updateAdminStocks(stocks);
+      updateAdminLeaderboard(leaderboard);
+      populateAdminTradeSelects();
+    });
+
+    socket.on('price:update', (update) => {
+      if (update.stocks) {
+        update.stocks.forEach(us => {
+          const local = stocks.find(s => s.symbol === us.symbol);
+          if (local) {
+            const old = local.price;
+            local.price = us.price;
+            local.priceHistory = us.priceHistory;
+            flashAdminPrice(us.symbol, us.price >= old);
+          }
+        });
+        updateAdminStocks(stocks);
+      }
+      if (update.leaderboard) {
+        leaderboard = update.leaderboard;
+        updateAdminLeaderboard(leaderboard);
+        updatePortfoliosTable(leaderboard);
+      }
+    });
+
+    socket.on('admin:teamAdded', (data) => {
+      teams[data.id] = data.team;
+      renderTeamList();
+      populateAdminTradeSelects();
+      updatePortfoliosTable(leaderboard);
+    });
+
+    socket.on('admin:tradeExecuted', (trade) => {
+      addAdminTradeFeed(trade);
+    });
+
+    socket.on('admin:tradeResult', (result) => {
+      const el = document.getElementById('adminTradeResult');
+      if (result.success) {
+        el.style.display = 'block';
+        el.style.background = 'var(--positive-bg)';
+        el.style.color = 'var(--positive)';
+        el.style.border = '1px solid rgba(16,185,129,0.4)';
+        el.textContent = `✓ Trade executed: ${result.trade.action} ${result.trade.quantity} × ${result.trade.symbol} @ £${result.trade.price.toFixed(2)}`;
+      } else {
+        el.style.display = 'block';
+        el.style.background = 'var(--negative-bg)';
+        el.style.color = 'var(--negative)';
+        el.style.border = '1px solid rgba(239,68,68,0.4)';
+        el.textContent = '✗ ' + result.error;
+      }
+      setTimeout(() => { el.style.display = 'none'; }, 5000);
+    });
+
+    socket.on('news:event', (event) => {
+      allNewsFeed.push(event);
+      showNewsToast(event.headline);
+    });
+
+    socket.on('game:started', (state) => {
+      gameStatus = 'active';
+      startTime = state.startTime;
+      duration = state.duration;
+      updateGameControls('active');
+      startTimerUpdate();
+    });
+
+    socket.on('game:paused', () => {
+      gameStatus = 'paused';
+      updateGameControls('paused');
+      stopTimerUpdate();
+    });
+
+    socket.on('game:resumed', () => {
+      gameStatus = 'active';
+      updateGameControls('active');
+      startTimerUpdate();
+    });
+
+    socket.on('game:ended', () => {
+      gameStatus = 'ended';
+      updateGameControls('ended');
+      stopTimerUpdate();
+    });
+
+    socket.on('game:reset', () => {
+      gameStatus = 'lobby';
+      teams = {};
+      stocks = [];
+      leaderboard = [];
+      allNewsFeed = [];
+      startTime = null;
+      updateGameControls('lobby');
+      stopTimerUpdate();
+      document.getElementById('adminTimer').textContent = '--:--';
+      document.getElementById('adminLeaderboard').innerHTML = '<div class="empty-state"><div class="empty-icon">🏆</div>No teams yet</div>';
+      document.getElementById('adminTradeFeed').innerHTML = '<div class="empty-state" style="padding:20px;"><div class="empty-icon">⚡</div>No trades yet</div>';
+      renderTeamList();
+      updateAdminStocks([]);
+    });
+
+    // ============================================================
+    // CONTROL FUNCTIONS
+    // ============================================================
+
+    function startGame() {
+      const settings = {
+        startingCapital: parseFloat(document.getElementById('settingCapital').value) || 10000,
+        tradingFeePercent: parseFloat(document.getElementById('settingFee').value) ?? 1,
+        duration: parseInt(document.getElementById('settingDuration').value) || 0
+      };
+      socket.emit('admin:start', settings);
+      startTimerUpdate();
+    }
+
+    function togglePause() {
+      socket.emit('admin:pause');
+    }
+
+    function endGame() {
+      if (!confirm('End the game now? This will show final results to all teams.')) return;
+      socket.emit('admin:end');
+    }
+
+    function resetGame() {
+      if (!confirm('Reset the game completely? All team data and prices will be cleared.')) return;
+      socket.emit('admin:reset');
+    }
+
+    function updateGameControls(status) {
+      const startBtn  = document.getElementById('startBtn');
+      const pauseBtn  = document.getElementById('pauseBtn');
+      const stopBtn   = document.getElementById('stopBtn');
+      const resetBtn  = document.getElementById('resetBtn');
+      const settingsSec = document.getElementById('settingsSection');
+      const badge     = document.getElementById('statusBadge');
+
+      // Hide all first
+      startBtn.style.display = 'none';
+      pauseBtn.style.display = 'none';
+      stopBtn.style.display  = 'none';
+      resetBtn.style.display = 'none';
+
+      if (status === 'lobby') {
+        startBtn.style.display = 'block';
+        resetBtn.style.display = 'block';
+        settingsSec.style.display = 'block';
+        badge.className = 'status-badge status-lobby';
+        badge.textContent = 'LOBBY';
+      } else if (status === 'active') {
+        pauseBtn.style.display = 'block';
+        stopBtn.style.display  = 'block';
+        settingsSec.style.display = 'none';
+        pauseBtn.textContent = '⏸ Pause';
+        badge.className = 'status-badge status-active';
+        badge.textContent = 'ACTIVE';
+      } else if (status === 'paused') {
+        pauseBtn.style.display = 'block';
+        stopBtn.style.display  = 'block';
+        settingsSec.style.display = 'none';
+        pauseBtn.textContent = '▶ Resume';
+        badge.className = 'status-badge status-paused';
+        badge.textContent = 'PAUSED';
+      } else if (status === 'ended') {
+        resetBtn.style.display = 'block';
+        settingsSec.style.display = 'none';
+        badge.className = 'status-badge status-ended';
+        badge.textContent = 'ENDED';
+      }
+    }
+
+    // ============================================================
+    // TIMER
+    // ============================================================
+
+    function startTimerUpdate() {
+      stopTimerUpdate();
+      timerInterval = setInterval(updateTimer, 1000);
+      updateTimer();
+    }
+
+    function stopTimerUpdate() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function updateTimer() {
+      const el = document.getElementById('adminTimer');
+      if (!startTime) { el.textContent = '--:--'; return; }
+      if (gameStatus === 'ended') { el.textContent = 'ENDED'; return; }
+      if (gameStatus === 'paused') { el.textContent = '⏸'; return; }
+
+      const elapsed = Math.floor((Date.now() - new Date(startTime).getTime()) / 1000);
+
+      if (duration > 0) {
+        const remaining = Math.max(0, duration * 60 - elapsed);
+        const m = Math.floor(remaining / 60);
+        const s = remaining % 60;
+        el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+        el.style.color = remaining < 60 ? 'var(--negative)' : remaining < 120 ? 'var(--accent-gold)' : 'var(--text-primary)';
+      } else {
+        const m = Math.floor(elapsed / 60);
+        const s = elapsed % 60;
+        el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+        el.style.color = 'var(--text-primary)';
+      }
+    }
+
+    // ============================================================
+    // TEAM MANAGEMENT
+    // ============================================================
+
+    function addTeam() {
+      const nameInput = document.getElementById('newTeamName');
+      const name = nameInput.value.trim();
+      if (!name) return;
+      socket.emit('admin:addTeam', { name });
+      nameInput.value = '';
+    }
+
+    document.getElementById('newTeamName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTeam();
+    });
+
+    function removeTeam(teamId) {
+      const team = teams[teamId];
+      if (!team) return;
+      if (!confirm(`Remove team "${team.name}"?`)) return;
+      socket.emit('admin:removeTeam', { teamId });
+      delete teams[teamId];
+      renderTeamList();
+      populateAdminTradeSelects();
+    }
+
+    function renderTeamList() {
+      const list = document.getElementById('teamList');
+      const teamArr = Object.values(teams);
+      document.getElementById('connectedCount').textContent = teamArr.length;
+
+      if (teamArr.length === 0) {
+        list.innerHTML = '<div class="empty-state" style="padding:16px;"><div style="font-size:1.5rem;margin-bottom:6px;">👥</div>No teams yet. Add teams above.</div>';
+        return;
+      }
+
+      list.innerHTML = teamArr.map(t => `
+        <div class="team-item" id="teamitem-${t.id}">
+          <span class="team-item-name" title="${t.name}">${t.name}</span>
+          <span class="team-code">${t.joinCode}</span>
+          <button class="team-remove" onclick="removeTeam('${t.id}')" title="Remove team">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function populateAdminTradeSelects() {
+      const teamSel = document.getElementById('adminTradeTeam');
+      const cur = teamSel.value;
+      teamSel.innerHTML = '<option value="">Select team</option>' +
+        Object.values(teams).map(t => `<option value="${t.id}" ${t.id === cur ? 'selected' : ''}>${t.name}</option>`).join('');
+
+      const stockSel = document.getElementById('adminTradeStock');
+      const curS = stockSel.value;
+      stockSel.innerHTML = '<option value="">Select stock</option>' +
+        stocks.map(s => `<option value="${s.symbol}" ${s.symbol === curS ? 'selected' : ''}>${s.symbol} - ${s.name}</option>`).join('');
+    }
+
+    function executeAdminTrade() {
+      const teamId  = document.getElementById('adminTradeTeam').value;
+      const symbol  = document.getElementById('adminTradeStock').value;
+      const action  = document.getElementById('adminTradeAction').value;
+      const quantity = parseInt(document.getElementById('adminTradeQty').value) || 0;
+
+      if (!teamId || !symbol || !quantity) {
+        const el = document.getElementById('adminTradeResult');
+        el.style.display = 'block';
+        el.style.background = 'var(--negative-bg)'; el.style.color = 'var(--negative)';
+        el.style.border = '1px solid rgba(239,68,68,0.4)';
+        el.textContent = 'Please fill in all fields.';
+        return;
+      }
+      socket.emit('admin:executeTrade', { teamId, symbol, action, quantity });
+    }
+
+    // ============================================================
+    // STOCK CARDS
+    // ============================================================
+
+    function updateAdminStocks(stockList) {
+      const grid = document.getElementById('adminStocksGrid');
+      if (!stockList || stockList.length === 0) return;
+
+      if (grid.children.length === 0) {
+        grid.innerHTML = stockList.map(s => `
+          <div class="stock-admin-card" id="acard-${s.symbol}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:4px;">
+              <div>
+                <div class="stock-admin-symbol">${s.symbol}</div>
+                <div class="stock-admin-name" title="${s.name}">${s.name}</div>
+              </div>
+              ${getSectorTagSmall(s.sector)}
+            </div>
+            <div class="stock-admin-price" id="aprice-${s.symbol}">£${s.price.toFixed(2)}</div>
+            <div class="stock-admin-change" id="achange-${s.symbol}"></div>
+            <div class="stock-admin-spark" id="aspark-${s.symbol}"></div>
+            <div class="price-adjust-form">
+              <input type="number" id="ainput-${s.symbol}" value="${s.price.toFixed(2)}" step="0.01" min="0.01" placeholder="Price">
+              <button onclick="adjustPrice('${s.symbol}')">Set</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      stockList.forEach(s => {
+        const prEl = document.getElementById('aprice-' + s.symbol);
+        const chEl = document.getElementById('achange-' + s.symbol);
+        const spEl = document.getElementById('aspark-' + s.symbol);
+        if (prEl) prEl.textContent = '£' + s.price.toFixed(2);
+        if (chEl) {
+          const chg = ((s.price - s.startPrice) / s.startPrice) * 100;
+          chEl.className = 'stock-admin-change ' + (chg >= 0 ? 'price-up' : 'price-down');
+          chEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+        }
+        if (spEl && s.priceHistory) {
+          spEl.innerHTML = createSparkline(s.priceHistory.slice(-20), 120, 32);
+        }
+      });
+    }
+
+    function flashAdminPrice(symbol, isUp) {
+      const el = document.getElementById('aprice-' + symbol);
+      if (!el) return;
+      el.classList.remove('price-flash-up', 'price-flash-down');
+      void el.offsetWidth;
+      el.classList.add(isUp ? 'price-flash-up' : 'price-flash-down');
+      setTimeout(() => el.classList.remove('price-flash-up', 'price-flash-down'), 700);
+    }
+
+    function adjustPrice(symbol) {
+      const input = document.getElementById('ainput-' + symbol);
+      const price = parseFloat(input.value);
+      if (!price || price <= 0) return;
+      socket.emit('admin:adjustPrice', { symbol, price });
+      showNewsToast(`Price of ${symbol} set to £${price.toFixed(2)}`);
+    }
+
+    function getSectorTagSmall(sector) {
+      const map = { 'Technology': 'tag-tech', 'Automotive': 'tag-auto', 'Energy': 'tag-energy', 'Finance': 'tag-finance', 'Retail': 'tag-retail', 'Entertainment': 'tag-entertainment' };
+      return `<span class="tag ${map[sector] || ''}" style="font-size:0.58rem;">${sector}</span>`;
+    }
+
+    // ============================================================
+    // NEWS MANAGEMENT
+    // ============================================================
+
+    async function loadNewsEvents() {
+      const res = await fetch('/api/news');
+      newsEvents = await res.json();
+      renderNewsEvents(newsEvents);
+    }
+
+    function renderNewsEvents(events) {
+      const container = document.getElementById('newsListAdmin');
+      const filtered = currentNewsFilter === 'all' ? events : events.filter(e => e.type === currentNewsFilter);
+      container.innerHTML = filtered.map(e => {
+        const impactsHtml = getNewsImpactsChips(e.impacts);
+        return `<div class="news-event-item ${e.type}" id="nei-${e.id}">
+          <span class="nei-emoji">${e.emoji || '📰'}</span>
+          <div class="nei-body">
+            <div class="nei-headline">${e.headline}</div>
+            <div class="nei-impacts">${impactsHtml}</div>
+          </div>
+          <button class="nei-trigger" id="ntbtn-${e.id}" onclick="triggerNewsEvent(${e.id})">Trigger</button>
+        </div>`;
+      }).join('');
+    }
+
+    function getNewsImpactsChips(impacts) {
+      if (impacts === 'ALL_CRASH') return '<span class="nei-impact-chip all">ALL STOCKS -10% to -20%</span>';
+      if (impacts === 'ALL_REBOUND') return '<span class="nei-impact-chip all">ALL STOCKS +6% to +12%</span>';
+      if (!Array.isArray(impacts)) return '';
+      return impacts.map(i => {
+        const cls = i.percent >= 0 ? 'up' : 'down';
+        return `<span class="nei-impact-chip ${cls}">${i.symbol} ${i.percent >= 0 ? '+' : ''}${i.percent}%</span>`;
+      }).join('');
+    }
+
+    function filterNews(type) {
+      currentNewsFilter = type;
+      renderNewsEvents(newsEvents);
+    }
+
+    function triggerNewsEvent(eventId) {
+      const btn = document.getElementById('ntbtn-' + eventId);
+      if (!confirm('Trigger this news event? It will immediately affect stock prices.')) return;
+      socket.emit('admin:triggerNews', { eventId });
+      if (btn) {
+        btn.textContent = '✓ Sent!';
+        btn.classList.add('triggered');
+        setTimeout(() => { btn.textContent = 'Trigger'; btn.classList.remove('triggered'); }, 3000);
+      }
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabPrebuilt').className = 'tab' + (tab === 'prebuilt' ? ' active' : '');
+      document.getElementById('tabCustom').className   = 'tab' + (tab === 'custom' ? ' active' : '');
+      document.getElementById('prebuiltPanel').style.display = tab === 'prebuilt' ? 'block' : 'none';
+      document.getElementById('customPanel').style.display   = tab === 'custom'   ? 'block' : 'none';
+    }
+
+    // Custom news
+    function addImpactRow() {
+      const builder = document.getElementById('impactBuilder');
+      const row = document.createElement('div');
+      row.className = 'impact-row';
+      const stockOptions = stocks.map(s => `<option value="${s.symbol}">${s.symbol}</option>`).join('');
+      row.innerHTML = `
+        <select>${stockOptions}</select>
+        <input type="number" value="10" step="1" min="-50" max="100" placeholder="±%">
+        <button onclick="this.parentElement.remove()">✕</button>
+      `;
+      builder.appendChild(row);
+    }
+
+    function broadcastCustomNews() {
+      const headline = document.getElementById('customHeadline').value.trim();
+      const body     = document.getElementById('customBody').value.trim();
+      const type     = document.getElementById('customType').value;
+      const emoji    = document.getElementById('customEmoji').value || '📰';
+
+      if (!headline) { alert('Please enter a headline.'); return; }
+
+      const rows = document.querySelectorAll('#impactBuilder .impact-row');
+      const impacts = [];
+      rows.forEach(row => {
+        const sym = row.querySelector('select').value;
+        const pct = parseFloat(row.querySelector('input').value);
+        if (sym && !isNaN(pct)) impacts.push({ symbol: sym, percent: pct });
+      });
+
+      const customNews = { type, emoji, headline, body, impacts: impacts.length > 0 ? impacts : [] };
+      socket.emit('admin:triggerNews', { customNews });
+      showNewsToast('Custom news broadcast: ' + headline);
+
+      // Clear form
+      document.getElementById('customHeadline').value = '';
+      document.getElementById('customBody').value = '';
+      document.getElementById('impactBuilder').innerHTML = '';
+    }
+
+    // ============================================================
+    // LEADERBOARD
+    // ============================================================
+
+    function updateAdminLeaderboard(lb) {
+      const container = document.getElementById('adminLeaderboard');
+      if (!lb || lb.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">🏆</div>No teams yet</div>';
+        return;
+      }
+      container.innerHTML = lb.map((entry, i) => {
+        const rank = i + 1;
+        const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+        const rankIcon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+        const pnlClass = entry.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+        return `<div class="lb-admin-item">
+          <span class="lb-admin-rank ${rankClass}">${rankIcon}</span>
+          <span class="lb-admin-name" title="${entry.name}">${entry.name}</span>
+          <span class="lb-admin-val">£${entry.portfolioValue.toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+          <span class="lb-admin-pnl ${pnlClass}">${entry.pnl >= 0 ? '+' : ''}${entry.pnlPercent.toFixed(1)}%</span>
+          <span class="lb-admin-cnt">${entry.tradeCount}t</span>
+        </div>`;
+      }).join('');
+    }
+
+    function updatePortfoliosTable(lb) {
+      if (!lb || lb.length === 0) return;
+      const tbody = document.getElementById('portfoliosBody');
+      tbody.innerHTML = lb.map(e => {
+        const pnlClass = e.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+        // Build holdings string
+        const held = e.holdingsSummary || '';
+        return `<tr>
+          <td style="font-weight:700; color:var(--text-primary);">${e.name}</td>
+          <td>£${e.cash.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+          <td style="color:var(--text-secondary);">${held}</td>
+          <td style="font-weight:700;">£${e.portfolioValue.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+          <td class="${pnlClass}">${e.pnl >= 0 ? '+' : ''}£${Math.abs(e.pnl).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ============================================================
+    // TRADE FEED
+    // ============================================================
+
+    function addAdminTradeFeed(trade) {
+      tradeTotal++;
+      document.getElementById('tradeCount').textContent = tradeTotal + ' trade' + (tradeTotal !== 1 ? 's' : '');
+
+      const feed = document.getElementById('adminTradeFeed');
+      const emptyState = feed.querySelector('.empty-state');
+      if (emptyState) emptyState.remove();
+
+      const item = document.createElement('div');
+      item.className = 'trade-item ' + trade.action.toLowerCase();
+      const t = new Date(trade.timestamp).toTimeString().slice(0,8);
+      item.innerHTML = `
+        <span class="trade-time">${t}</span>
+        <span class="trade-team">${trade.teamName}</span>
+        <span class="trade-badge ${trade.action === 'BUY' ? 'buy' : 'sell'}">${trade.action}</span>
+        <span class="trade-detail">${trade.quantity}× ${trade.symbol}</span>
+        <span class="trade-value">£${trade.price.toFixed(2)}</span>
+      `;
+      feed.insertBefore(item, feed.firstChild);
+
+      // Keep max 50
+      while (feed.children.length > 50) {
+        feed.removeChild(feed.lastChild);
+      }
+    }
+
+    // ============================================================
+    // NOTIFICATIONS
+    // ============================================================
+
+    function showNewsToast(msg) {
+      const toast = document.getElementById('newsToast');
+      toast.textContent = '📡 ' + msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    // ============================================================
+    // GAME MANUAL
+    // ============================================================
+
+    function toggleManual() {
+      const body = document.getElementById('manualBody');
+      const arrow = document.getElementById('manualArrow');
+      if (body.style.display === 'none') {
+        body.style.display = 'block';
+        arrow.className = 'collapsible-arrow open';
+      } else {
+        body.style.display = 'none';
+        arrow.className = 'collapsible-arrow';
+      }
+    }
+
+    // ============================================================
+    // SPARKLINES
+    // ============================================================
+
+    function createSparkline(prices, width, height, color) {
+      width = width || 80; height = height || 32;
+      if (!prices || prices.length < 2) return '<svg width="' + width + '" height="' + height + '"></svg>';
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const range = max - min || 1;
+      const pts = prices.map((p, i) => {
+        const x = (i / (prices.length - 1)) * width;
+        const y = height - 4 - ((p - min) / range) * (height - 8);
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+      const isUp = prices[prices.length - 1] >= prices[0];
+      const c = color || (isUp ? '#10b981' : '#ef4444');
+      const uid = 'sg' + Math.random().toString(36).substr(2, 5);
+      return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+        <defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c}" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+        </linearGradient></defs>
+        <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    loadNewsEvents();
+    updateGameControls('lobby');
+  </script>
+</body>
+</html>
