@@ -327,9 +327,19 @@
     }
 
     @media (max-width: 480px) {
-      .page-header { padding: 8px 12px; gap: 8px; }
-      .stat-pill { min-width: 70px; padding: 3px 8px; }
-      .stat-pill-value { font-size: 0.82rem; }
+      .page-header { padding: 8px 10px; gap: 6px; }
+      .team-name-display { font-size: 0.95rem; }
+      .stat-pill { min-width: 0; padding: 3px 8px; flex: 1; }
+      .stat-pill-label { font-size: 0.56rem; }
+      .stat-pill-value { font-size: 0.78rem; }
+      .header-right { gap: 5px; flex-wrap: wrap; }
+      #connLabel { display: none; }
+      .qty-btn { width: 44px; height: 44px; font-size: 1rem; }
+      .stocks-grid-2x4 { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stock-card-trade { padding: 10px 8px; }
+      .stock-card-trade .sym { font-size: 0.9rem; }
+      .stock-card-trade .pr { font-size: 0.95rem; }
+      .stock-card-trade .nm { font-size: 0.62rem; }
     }
   </style>
 </head>
